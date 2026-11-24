@@ -1,0 +1,171 @@
+import fs from "fs/promises";
+import path from "path";
+import {
+  Category,
+  GALLERY_ITEMS,
+  PRODUCTS,
+  Product,
+} from "@/data/products";
+
+export interface CollectionItem {
+  id: Category;
+  title: string;
+  subtitle: string;
+  image: string;
+  href: string;
+}
+
+export interface AboutContent {
+  title: string;
+  image: string;
+  paragraph1: string;
+  paragraph2: string;
+}
+
+export interface GalleryItem {
+  id: string;
+  src: string;
+  title: string;
+  caption: string;
+  slug: string;
+}
+
+export interface StoreContent {
+  collections: CollectionItem[];
+  about: AboutContent;
+  products: Product[];
+  gallery: GalleryItem[];
+}
+
+export const DEFAULT_COLLECTIONS: CollectionItem[] = [
+  {
+    id: "men",
+    title: "Men",
+    subtitle: "Sharp tailoring meets African streetwear",
+    image: "/images/men-kaftan.jpg",
+    href: "/shop?category=men",
+  },
+  {
+    id: "women",
+    title: "Women",
+    subtitle: "Elegant pieces rooted in cultural heritage",
+    image: "/images/women-dress.jpg",
+    href: "/shop?category=women",
+  },
+  {
+    id: "children",
+    title: "Children",
+    subtitle: "Playful luxury for the next generation",
+    image: "/images/children-set.jpg",
+    href: "/shop?category=children",
+  },
+];
+
+export const DEFAULT_ABOUT: AboutContent = {
+  title: "Crafted with African Pride",
+  image: "/images/atelier-craft.jpg",
+  paragraph1:
+    "Zinora Fits was born from a simple belief: luxury fashion should be accessible to everyone. Rooted in the vibrant culture of Africa, we create pieces that honor traditional craftsmanship while embracing modern design.",
+  paragraph2:
+    "From hand-selected fabrics to meticulous tailoring, every Zinora piece tells a story of heritage, quality, and confidence. We dress men, women, and children in outfits that make them feel seen, celebrated, and empowered.",
+};
+
+export function getDefaultStoreContent(): StoreContent {
+  return {
+    collections: DEFAULT_COLLECTIONS,
+    about: DEFAULT_ABOUT,
+    products: PRODUCTS,
+    gallery: GALLERY_ITEMS.map((item, idx) => ({
+      id: `gallery-${idx + 1}`,
+      ...item,
+    })),
+  };
+}
+
+const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_FILE = path.join(DATA_DIR, "store-content.json");
+
+export async function getStoreContent(): Promise<StoreContent> {
+  const defaults = getDefaultStoreContent();
+  try {
+    const raw = await fs.readFile(DATA_FILE, "utf-8");
+    const parsed = JSON.parse(raw) as Partial<StoreContent>;
+    return {
+      collections:
+        Array.isArray(parsed.collections) && parsed.collections.length > 0
+          ? parsed.collections
+          : defaults.collections,
+      about: parsed.about ? { ...defaults.about, ...parsed.about } : defaults.about,
+      products:
+        Array.isArray(parsed.products) && parsed.products.length > 0
+          ? parsed.products
+          : defaults.products,
+      gallery:
+        Array.isArray(parsed.gallery) && parsed.gallery.length > 0
+          ? parsed.gallery
+          : defaults.gallery,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export async function saveStoreContent(content: StoreContent): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  await fs.writeFile(DATA_FILE, JSON.stringify(content, null, 2), "utf-8");
+}
+
+export async function resetStoreContent(): Promise<StoreContent> {
+  const defaults = getDefaultStoreContent();
+  await saveStoreContent(defaults);
+  return defaults;
+}
+
+export interface MediaAsset {
+  url: string;
+  name: string;
+  source: "uploaded" | "default";
+}
+
+const IMAGE_EXT = /\.(jpg|jpeg|png|webp|avif)$/i;
+
+export async function getMediaAssets(): Promise<MediaAsset[]> {
+  const assets: MediaAsset[] = [];
+
+  const uploadsDir = path.join(process.cwd(), "public", "uploads");
+  try {
+    const files = await fs.readdir(uploadsDir);
+    assets.push(
+      ...files
+        .filter((f) => IMAGE_EXT.test(f))
+        .sort()
+        .reverse()
+        .map((name) => ({
+          url: `/uploads/${name}`,
+          name,
+          source: "uploaded" as const,
+        }))
+    );
+  } catch {
+    // uploads folder may not exist yet
+  }
+
+  const imagesDir = path.join(process.cwd(), "public", "images");
+  try {
+    const files = await fs.readdir(imagesDir);
+    assets.push(
+      ...files
+        .filter((f) => IMAGE_EXT.test(f))
+        .sort()
+        .map((name) => ({
+          url: `/images/${name}`,
+          name,
+          source: "default" as const,
+        }))
+    );
+  } catch {
+    // ignore
+  }
+
+  return assets;
+}

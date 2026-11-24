@@ -1,0 +1,136 @@
+.footer {
+  background: var(--black);
+  color: var(--cream);
+  padding: 72px 0 32px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1.2fr;
+  gap: 48px;
+  margin-bottom: 52px;
+}
+
+.logo {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 3.5px;
+  color: var(--gold);
+  display: inline-block;
+  margin-bottom: 16px;
+}
+
+.brandCopy {
+  color: rgba(245, 230, 200, 0.58);
+  font-size: 14px;
+  line-height: 1.8;
+  max-width: 340px;
+}
+
+.socials {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.socialLink {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 230, 200, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cream);
+  transition: var(--transition);
+}
+
+.socialLink:hover {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--black);
+}
+
+.col h3 {
+  font-family: var(--font-sans), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--gold);
+  margin-bottom: 18px;
+}
+
+.col ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.col a {
+  color: rgba(245, 230, 200, 0.62);
+  font-size: 14px;
+  transition: var(--transition);
+}
+
+.col a:hover {
+  color: var(--gold);
+}
+
+.newsletterForm {
+  display: flex;
+  border-bottom: 1px solid rgba(245, 230, 200, 0.3);
+  padding-bottom: 8px;
+  margin-top: 14px;
+}
+
+.newsletterInput {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--cream);
+  font-size: 14px;
+  outline: none;
+}
+
+.newsletterInput::placeholder {
+  color: rgba(245, 230, 200, 0.4);
+}
+
+.newsletterBtn {
+  background: none;
+  border: none;
+  color: var(--gold);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-weight: 600;
+}
+
+.bottom {
+  padding-top: 28px;
+  border-top: 1px solid rgba(245, 230, 200, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  color: rgba(245, 230, 200, 0.42);
+  font-size: 13px;
+}
+
+@media (max-width: 960px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+  }
+}
+
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

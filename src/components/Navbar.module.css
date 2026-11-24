@@ -1,0 +1,230 @@
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  padding: 18px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  transition: var(--transition);
+}
+
+.navTransparent {
+  background: transparent;
+}
+
+.navSolid {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 1px 20px rgba(0, 0, 0, 0.06);
+  padding: 14px 40px;
+}
+
+.logo {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 3.5px;
+  color: var(--gold);
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.navSolid .logo {
+  color: var(--charcoal);
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  list-style: none;
+}
+
+.link {
+  color: var(--cream);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  position: relative;
+  transition: var(--transition);
+}
+
+.navSolid .link {
+  color: var(--charcoal);
+}
+
+.link::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 0;
+  height: 1.5px;
+  background: var(--gold);
+  transition: var(--transition);
+}
+
+.link:hover::after,
+.linkActive::after {
+  width: 100%;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.currencySelect {
+  appearance: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--cream);
+  border: 1px solid rgba(245, 230, 200, 0.32);
+  border-radius: 4px;
+  padding: 6px 26px 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--gold) 50%),
+    linear-gradient(135deg, var(--gold) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  transition: var(--transition);
+}
+
+.navSolid .currencySelect {
+  background-color: var(--surface-ivory);
+  color: var(--charcoal);
+  border-color: var(--gray-light);
+}
+
+.currencySelect option {
+  color: var(--charcoal);
+  background: var(--white);
+}
+
+.iconBtn {
+  position: relative;
+  background: none;
+  border: none;
+  color: var(--cream);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  transition: var(--transition);
+}
+
+.navSolid .iconBtn {
+  color: var(--charcoal);
+}
+
+.iconBtn:hover {
+  color: var(--gold);
+}
+
+.badge {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--black);
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobileToggle {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--cream);
+  padding: 6px;
+}
+
+.navSolid .mobileToggle {
+  color: var(--charcoal);
+}
+
+.mobileDrawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(16, 8, 2, 0.97);
+  z-index: 120;
+  padding: 88px 28px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.mobileClose {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  background: none;
+  border: none;
+  color: var(--cream);
+  font-size: 28px;
+  line-height: 1;
+}
+
+.mobileNavList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.mobileNavLink {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 28px;
+  color: var(--cream);
+  display: block;
+}
+
+.mobileNavLink:hover {
+  color: var(--gold);
+}
+
+.mobileCurrencyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 24px;
+  border-top: 1px solid rgba(245, 230, 200, 0.15);
+  color: var(--cream);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+
+@media (max-width: 960px) {
+  .nav,
+  .navSolid {
+    padding: 14px 20px;
+  }
+
+  .links {
+    display: none;
+  }
+
+  .mobileToggle {
+    display: inline-flex;
+  }
+}
