@@ -276,18 +276,56 @@
   gap: 24px;
 }
 
+.mobileBuyBar {
+  display: none;
+}
+
 @media (max-width: 960px) {
   .grid {
     grid-template-columns: 1fr;
-    gap: 36px;
+    gap: 32px;
   }
   .relatedGrid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
+  .page {
+    padding-top: 82px;
+    padding-bottom: 130px;
+  }
   .relatedGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px 12px;
+  }
+  .mobileBuyBar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+    z-index: 140;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--gray-light);
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
+  }
+  .mobileBuyMeta {
+    display: flex;
+    flex-direction: column;
+  }
+  .mobileBuyPrice {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--charcoal);
+  }
+  .mobileBuySize {
+    font-size: 11px;
+    color: var(--gray);
   }
 }

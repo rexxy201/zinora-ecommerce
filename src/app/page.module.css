@@ -367,23 +367,68 @@
 }
 
 @media (max-width: 768px) {
+  .hero {
+    min-height: 82svh;
+    padding: 108px 18px 64px;
+  }
+  .heroEyebrow {
+    font-size: 10px;
+    letter-spacing: 2.5px;
+    padding: 6px 14px;
+    margin-bottom: 18px;
+  }
+  .heroTagline {
+    font-size: 12px;
+    letter-spacing: 3.5px;
+  }
+  .heroDesc {
+    font-size: 14px;
+    margin-bottom: 28px;
+  }
+  .heroCta {
+    width: 100%;
+    flex-direction: column;
+  }
   .collections,
   .featured,
   .about,
   .testimonials,
   .contact {
-    padding: 68px 0;
+    padding: 56px 0;
   }
-  .collectionGrid,
+  .collectionGrid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 14px;
+    padding-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .collectionGrid::-webkit-scrollbar {
+    display: none;
+  }
+  .collectionCard {
+    flex: 0 0 78%;
+    height: 360px;
+    scroll-snap-align: start;
+  }
+  .productGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px 12px;
+  }
   .aboutGrid,
   .contactGrid {
     grid-template-columns: 1fr;
-    gap: 32px;
+    gap: 28px;
   }
   .aboutImageWrap {
-    height: 360px;
+    height: 320px;
   }
-  .collectionCard {
-    height: 400px;
+  .stats {
+    gap: 12px;
+  }
+  .statValue {
+    font-size: 24px;
   }
 }

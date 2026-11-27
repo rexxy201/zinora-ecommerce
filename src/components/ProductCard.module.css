@@ -166,3 +166,23 @@
     transform: translateY(0);
   }
 }
+
+@media (max-width: 600px) {
+  .imageWrap {
+    margin-bottom: 10px;
+  }
+  .title {
+    font-size: 15px;
+  }
+  .price {
+    font-size: 13px;
+  }
+  .quickAdd {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    padding: 8px 6px;
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+}

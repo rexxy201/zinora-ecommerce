@@ -251,6 +251,28 @@ export default function ProductDetailClient({
           </div>
         </section>
       </div>
+
+      {/* Sticky Mobile Add-to-Bag Bar */}
+      <div className={styles.mobileBuyBar}>
+        <div className={styles.mobileBuyMeta}>
+          <span className={styles.mobileBuyPrice}>
+            {format(product.priceNGN)}
+          </span>
+          <span className={styles.mobileBuySize}>
+            {selectedColor} · Size {selectedSize}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn btn-primary"
+          style={{ padding: "12px 22px", flexShrink: 0 }}
+          onClick={() =>
+            addToCart(product, selectedColor, selectedSize, quantity)
+          }
+        >
+          Add to Bag
+        </button>
+      </div>
     </div>
   );
 }

@@ -13,8 +13,10 @@ export default function Toast() {
       aria-live="polite"
       style={{
         position: "fixed",
-        bottom: "24px",
-        right: "24px",
+        bottom: "calc(78px + env(safe-area-inset-bottom, 0px))",
+        right: "16px",
+        left: "auto",
+        maxWidth: "calc(100vw - 32px)",
         zIndex: 300,
         background: "#0a0a0a",
         color: "#f5e6c8",
