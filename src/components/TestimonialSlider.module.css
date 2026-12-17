@@ -1,0 +1,134 @@
+.section {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 56px 0;
+}
+
+.inner {
+  max-width: 780px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 20px;
+}
+
+.stage {
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.quote {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(20px, 3.6vw, 31px);
+  line-height: 1.48;
+  color: var(--ink);
+  font-weight: 400;
+  margin-bottom: 22px;
+  animation: fadeQuote 0.45s var(--ease-kaira) both;
+}
+
+@keyframes fadeQuote {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.attribution {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.author {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.dotSep {
+  color: var(--accent);
+}
+
+.location {
+  color: var(--muted);
+}
+
+.controls {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.arrowBtn {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+}
+
+.arrowBtn:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--white);
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  transition: var(--transition);
+  padding: 0;
+}
+
+.dotActive {
+  width: 28px;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+@media (min-width: 769px) {
+  .section {
+    padding: 84px 0;
+  }
+
+  .stage {
+    min-height: 168px;
+  }
+}

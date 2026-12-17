@@ -7,6 +7,20 @@ import {
   Product,
 } from "@/data/products";
 
+export interface HeroSlide {
+  id: string;
+  image: string;
+  eyebrow: string;
+  titleMain: string;
+  titleAccent: string;
+  tagline: string;
+  description: string;
+  primaryCtaLabel: string;
+  primaryCtaHref: string;
+  secondaryCtaLabel: string;
+  secondaryCtaHref: string;
+}
+
 export interface CollectionItem {
   id: Category;
   title: string;
@@ -31,11 +45,57 @@ export interface GalleryItem {
 }
 
 export interface StoreContent {
+  heroSlides: HeroSlide[];
   collections: CollectionItem[];
   about: AboutContent;
   products: Product[];
   gallery: GalleryItem[];
 }
+
+export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
+  {
+    id: "slide-1",
+    image: "/images/women-boubou.jpg",
+    eyebrow: "Est. 2024 — Lagos, Nigeria",
+    titleMain: "Zinora",
+    titleAccent: "Fits",
+    tagline: "Affordable Luxury Fashion",
+    description:
+      "Elevated African fashion for men, women, and children. Where heritage meets modern elegance — crafted with pride, worn with confidence.",
+    primaryCtaLabel: "Shop Collection",
+    primaryCtaHref: "/shop",
+    secondaryCtaLabel: "Our Story",
+    secondaryCtaHref: "/#about",
+  },
+  {
+    id: "slide-2",
+    image: "/images/women-dress.jpg",
+    eyebrow: "New Arrivals · Women",
+    titleMain: "Silk &",
+    titleAccent: "Heritage",
+    tagline: "Luminous Lagos Silhouettes",
+    description:
+      "Hand-finished woven jacquard gowns and tailored adire two-pieces designed to move with effortless poise.",
+    primaryCtaLabel: "Explore Women",
+    primaryCtaHref: "/shop?category=women",
+    secondaryCtaLabel: "View Lookbook",
+    secondaryCtaHref: "/#gallery",
+  },
+  {
+    id: "slide-3",
+    image: "/images/men-kaftan.jpg",
+    eyebrow: "Lagos Atelier · Men",
+    titleMain: "Modern",
+    titleAccent: "Tailoring",
+    tagline: "Senator Kaftans & Linen Sets",
+    description:
+      "Precision-cut cotton-cashmere suiting and contemporary ceremonial tunics finished with subtle embroidery.",
+    primaryCtaLabel: "Explore Men",
+    primaryCtaHref: "/shop?category=men",
+    secondaryCtaLabel: "Bespoke Story",
+    secondaryCtaHref: "/#about",
+  },
+];
 
 export const DEFAULT_COLLECTIONS: CollectionItem[] = [
   {
@@ -72,6 +132,7 @@ export const DEFAULT_ABOUT: AboutContent = {
 
 export function getDefaultStoreContent(): StoreContent {
   return {
+    heroSlides: DEFAULT_HERO_SLIDES,
     collections: DEFAULT_COLLECTIONS,
     about: DEFAULT_ABOUT,
     products: PRODUCTS,
@@ -91,11 +152,17 @@ export async function getStoreContent(): Promise<StoreContent> {
     const raw = await fs.readFile(DATA_FILE, "utf-8");
     const parsed = JSON.parse(raw) as Partial<StoreContent>;
     return {
+      heroSlides:
+        Array.isArray(parsed.heroSlides) && parsed.heroSlides.length > 0
+          ? parsed.heroSlides
+          : defaults.heroSlides,
       collections:
         Array.isArray(parsed.collections) && parsed.collections.length > 0
           ? parsed.collections
           : defaults.collections,
-      about: parsed.about ? { ...defaults.about, ...parsed.about } : defaults.about,
+      about: parsed.about
+        ? { ...defaults.about, ...parsed.about }
+        : defaults.about,
       products:
         Array.isArray(parsed.products) && parsed.products.length > 0
           ? parsed.products

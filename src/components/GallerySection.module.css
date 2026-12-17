@@ -1,174 +1,224 @@
 .section {
-  background: var(--charcoal);
-  padding: 96px 0;
+  background: var(--white);
+  padding: 56px 0;
 }
 
-.header h2 {
-  color: var(--cream);
+.header {
+  margin-bottom: 30px;
 }
 
-.header p {
-  color: rgba(245, 230, 200, 0.7);
-}
-
+/* Mobile-first horizontal swipe carousel */
 .grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 18px;
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0 -16px;
+  padding: 0 16px 6px;
 }
 
-.tile {
-  position: relative;
-  border-radius: 8px;
-  overflow: hidden;
-  aspect-ratio: 3 / 4;
-  border: none;
-  padding: 0;
-  background: var(--black);
-  text-align: left;
-}
-
-.tileImg {
-  object-fit: cover;
-  transition: transform 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-.tile:hover .tileImg {
-  transform: scale(1.08);
-}
-
-.tileOverlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(10, 10, 10, 0.8) 0%,
-    rgba(10, 10, 10, 0.1) 55%
-  );
+.card {
+  flex: 0 0 74%;
+  scroll-snap-align: start;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 18px;
-  opacity: 0;
-  transition: var(--transition);
+  text-align: left;
+  background: var(--white);
+  border: 1px solid var(--border);
+  padding: 0;
+  transition: border-color 0.3s ease;
 }
 
-.tile:hover .tileOverlay,
-.tile:focus-visible .tileOverlay {
-  opacity: 1;
+.card:hover {
+  border-color: var(--accent);
 }
 
-.tileLabel {
-  color: var(--gold);
-  font-size: 11px;
-  letter-spacing: 2px;
+.mediaWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: var(--surface);
+}
+
+.tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+}
+
+.captionBar {
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--white);
+}
+
+.lookTitle {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 16px;
+  color: var(--ink);
   margin-bottom: 4px;
 }
 
-.tileTitle {
-  font-family: var(--font-display), Georgia, serif;
-  color: var(--white);
-  font-size: 18px;
+.lookCaption {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* Lightbox */
 .lightbox {
   position: fixed;
   inset: 0;
-  z-index: 250;
-  background: rgba(10, 8, 6, 0.92);
-  backdrop-filter: blur(8px);
+  z-index: 400;
+  background: rgba(17, 15, 22, 0.78);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 28px;
+  padding: 16px;
 }
 
-.lightboxCard {
+.lightboxInner {
   position: relative;
-  max-width: 860px;
   width: 100%;
+  max-width: 920px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--white);
+  border: 1px solid var(--border);
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  background: var(--charcoal);
-  border: 1px solid rgba(212, 175, 55, 0.25);
-  border-radius: 10px;
-  overflow: hidden;
+  grid-template-columns: 1fr;
+}
+
+.closeBtn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+}
+
+.closeBtn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .lightboxMedia {
   position: relative;
-  aspect-ratio: 3 / 4;
-  background: var(--black);
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: var(--surface);
 }
 
 .lightboxInfo {
-  padding: 36px;
+  padding: 28px 22px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 14px;
-  color: var(--cream);
+}
+
+.lightboxEyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
 }
 
 .lightboxInfo h3 {
-  font-size: 28px;
-  color: var(--white);
+  font-size: clamp(22px, 3vw, 30px);
+  color: var(--ink);
+  margin-bottom: 12px;
 }
 
 .lightboxInfo p {
-  color: rgba(245, 230, 200, 0.72);
   font-size: 14px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-bottom: 24px;
 }
 
-.lightboxClose {
-  position: absolute;
-  top: 14px;
-  right: 16px;
-  z-index: 5;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.65);
-  border: 1px solid rgba(245, 230, 200, 0.3);
-  color: var(--cream);
-  font-size: 22px;
-  line-height: 1;
+.lightboxActions {
+  margin-bottom: 24px;
 }
 
 .navBtns {
   display: flex;
   gap: 10px;
-  margin-top: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
 }
 
 .navBtn {
-  padding: 8px 14px;
-  border: 1px solid rgba(245, 230, 200, 0.25);
-  background: transparent;
-  color: var(--cream);
-  border-radius: 4px;
-  font-size: 12px;
-  letter-spacing: 1px;
+  flex: 1;
+  min-height: 42px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  transition: var(--transition);
 }
 
 .navBtn:hover {
-  border-color: var(--gold);
-  color: var(--gold);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
-@media (max-width: 1024px) {
-  .grid {
-    grid-template-columns: repeat(2, 1fr);
+@media (min-width: 769px) {
+  .section {
+    padding: 88px 0;
   }
-}
 
-@media (max-width: 720px) {
-  .lightboxCard {
-    grid-template-columns: 1fr;
-    max-height: 90vh;
-    overflow-y: auto;
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  .card {
+    flex: initial;
+  }
+
+  .lightboxInner {
+    grid-template-columns: 1.15fr 1fr;
+  }
+
+  .lightboxMedia {
+    aspect-ratio: auto;
+    min-height: 480px;
+  }
+
+  .lightboxInfo {
+    padding: 40px 36px;
   }
 }

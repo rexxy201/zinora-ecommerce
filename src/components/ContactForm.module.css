@@ -1,65 +1,73 @@
 .formCard {
-  background: var(--cream-light);
-  padding: 40px;
-  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 26px 20px;
 }
 
 .group {
-  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
 }
 
 .group label {
-  display: block;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  letter-spacing: 1.2px;
-  margin-bottom: 8px;
-  color: var(--charcoal);
+  color: var(--ink);
 }
 
 .group input,
 .group textarea {
   width: 100%;
-  padding: 14px 16px;
-  border: 1px solid var(--gray-light);
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 15px;
+  padding: 12px 14px;
   background: var(--white);
-  color: var(--charcoal);
-  transition: var(--transition);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  transition: border-color 0.25s ease;
+}
+
+.group textarea {
+  min-height: 116px;
+  resize: vertical;
 }
 
 .group input:focus,
 .group textarea:focus {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14);
   outline: none;
-}
-
-.group textarea {
-  min-height: 120px;
-  resize: vertical;
+  border-color: var(--accent);
 }
 
 .confirmation {
-  padding: 28px;
+  padding: 28px 20px;
   background: var(--white);
-  border: 1px solid var(--gold);
-  border-radius: 8px;
+  border: 1px solid var(--accent);
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  gap: 14px;
 }
 
 .confirmation h4 {
-  font-size: 24px;
-  color: var(--charcoal);
+  font-size: 22px;
+  color: var(--ink);
 }
 
 .confirmation p {
   font-size: 14px;
-  color: var(--gray);
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 380px;
+}
+
+@media (min-width: 769px) {
+  .formCard {
+    padding: 36px;
+  }
 }

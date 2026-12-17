@@ -10,6 +10,7 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { CurrencyCode, formatPrice } from "@/lib/currency";
+import { inferCurrencyFromBrowser } from "@/lib/geo-currency";
 import { Product } from "@/data/products";
 
 export interface CartItem {
@@ -45,6 +46,9 @@ interface StoreContextValue {
   wishlist: string[];
   toggleWishlist: (slug: string, productName?: string) => void;
   isWishlisted: (slug: string) => boolean;
+  quickAddProduct: Product | null;
+  openQuickAdd: (product: Product) => void;
+  closeQuickAdd: () => void;
   toastMessage: string | null;
   showToast: (message: string) => void;
 }
@@ -52,19 +56,23 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 const CART_KEY = "zinora_cart_v1";
-const CURRENCY_KEY = "zinora_currency_v1";
+const CURRENCY_MANUAL_KEY = "zinora_currency_manual_v1";
+const CURRENCY_AUTO_KEY = "zinora_currency_auto_v1";
 const WISHLIST_KEY = "zinora_wishlist_v1";
 const STORE_EVENT = "zinora-store-change";
 
 const EMPTY_CART: CartItem[] = [];
 const EMPTY_WISHLIST: string[] = [];
 
-// Cached snapshots so useSyncExternalStore gets referentially stable values
 let cachedCartRaw: string | null = null;
 let cachedCartParsed: CartItem[] = EMPTY_CART;
 
 let cachedWishlistRaw: string | null = null;
 let cachedWishlistParsed: string[] = EMPTY_WISHLIST;
+
+function isValidCurrency(val: string | null): val is CurrencyCode {
+  return val === "NGN" || val === "USD" || val === "GBP";
+}
 
 function subscribeStore(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -81,12 +89,14 @@ function emitStoreChange() {
 
 function getCurrencySnapshot(): CurrencyCode {
   try {
-    const val = window.localStorage.getItem(CURRENCY_KEY);
-    if (val === "NGN" || val === "USD" || val === "GBP") return val;
+    const manual = window.localStorage.getItem(CURRENCY_MANUAL_KEY);
+    if (isValidCurrency(manual)) return manual;
+    const auto = window.localStorage.getItem(CURRENCY_AUTO_KEY);
+    if (isValidCurrency(auto)) return auto;
   } catch {
     // Ignore storage errors
   }
-  return "NGN";
+  return inferCurrencyFromBrowser();
 }
 
 function getCartSnapshot(): CartItem[] {
@@ -165,12 +175,63 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [quickAddProduct, setQuickAddProduct] = useState<Product | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Auto-detect visitor currency (Nigeria -> NGN, UK/Territories -> GBP, Others -> USD)
+  useEffect(() => {
+    let cancelled = false;
+    try {
+      const manual = window.localStorage.getItem(CURRENCY_MANUAL_KEY);
+      if (isValidCurrency(manual)) return;
+    } catch {
+      // Ignore storage errors
+    }
+
+    fetch("/api/geo", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            currency?: string;
+            detected?: boolean;
+          } | null
+        ) => {
+          if (cancelled) return;
+          const resolved: CurrencyCode =
+            data?.detected && isValidCurrency(data.currency ?? null)
+              ? (data.currency as CurrencyCode)
+              : inferCurrencyFromBrowser();
+          try {
+            window.localStorage.setItem(CURRENCY_AUTO_KEY, resolved);
+          } catch {
+            // Ignore storage errors
+          }
+          emitStoreChange();
+        }
+      )
+      .catch(() => {
+        if (cancelled) return;
+        try {
+          window.localStorage.setItem(
+            CURRENCY_AUTO_KEY,
+            inferCurrencyFromBrowser()
+          );
+        } catch {
+          // Ignore storage errors
+        }
+        emitStoreChange();
+      });
+
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -185,7 +246,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const setCurrency = useCallback(
     (code: CurrencyCode) => {
       try {
-        window.localStorage.setItem(CURRENCY_KEY, code);
+        window.localStorage.setItem(CURRENCY_MANUAL_KEY, code);
       } catch {
         // Ignore storage errors
       }
@@ -202,6 +263,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const openCart = useCallback(() => setIsCartOpen(true), []);
   const closeCart = useCallback(() => setIsCartOpen(false), []);
+  const openQuickAdd = useCallback((product: Product) => {
+    setQuickAddProduct(product);
+  }, []);
+  const closeQuickAdd = useCallback(() => {
+    setQuickAddProduct(null);
+  }, []);
 
   const addToCart = useCallback(
     (product: Product, color: string, size: string, quantity = 1) => {
@@ -260,7 +327,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (exists) {
         writeWishlist(prev.filter((s) => s !== slug));
         showToast(
-          productName ? `Removed ${productName} from saved` : "Removed from saved"
+          productName
+            ? `Removed ${productName} from saved`
+            : "Removed from saved"
         );
       } else {
         writeWishlist([...prev, slug]);
@@ -300,6 +369,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         wishlist,
         toggleWishlist,
         isWishlisted,
+        quickAddProduct,
+        openQuickAdd,
+        closeQuickAdd,
         toastMessage,
         showToast,
       }}

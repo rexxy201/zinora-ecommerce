@@ -11,7 +11,7 @@
 
 .header h1 {
   font-size: clamp(30px, 4vw, 42px);
-  color: var(--charcoal);
+  color: var(--ink);
 }
 
 .grid {
@@ -31,7 +31,7 @@
   display: flex;
   gap: 20px;
   padding-bottom: 24px;
-  border-bottom: 1px solid var(--gray-light);
+  border-bottom: 1px solid var(--border);
 }
 
 .thumb {
@@ -40,7 +40,7 @@
   height: 146px;
   border-radius: 8px;
   overflow: hidden;
-  background: var(--cream-light);
+  background: var(--surface);
   flex-shrink: 0;
 }
 
@@ -55,12 +55,12 @@
   font-family: var(--font-display), Georgia, serif;
   font-size: 20px;
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--ink);
 }
 
 .rowMeta {
   font-size: 13px;
-  color: var(--gray);
+  color: var(--muted);
   margin-top: 4px;
 }
 
@@ -76,7 +76,7 @@
 .qtyBox {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--gray-light);
+  border: 1px solid var(--border);
   border-radius: 4px;
 }
 
@@ -98,7 +98,7 @@
 .removeBtn {
   background: none;
   border: none;
-  color: var(--gray-muted);
+  color: var(--muted-light);
   font-size: 13px;
   text-decoration: underline;
 }
@@ -113,8 +113,8 @@
 }
 
 .summary {
-  background: var(--cream-light);
-  border: 1px solid var(--gray-light);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 32px;
   display: flex;
@@ -131,7 +131,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 14px;
-  color: var(--gray);
+  color: var(--muted);
 }
 
 .summaryTotal {
@@ -139,9 +139,9 @@
   justify-content: space-between;
   font-size: 18px;
   font-weight: 600;
-  color: var(--charcoal);
+  color: var(--ink);
   padding-top: 14px;
-  border-top: 1px solid var(--gray-light);
+  border-top: 1px solid var(--border);
 }
 
 .promoForm {
@@ -153,7 +153,7 @@
 .promoInput {
   flex: 1;
   padding: 10px 12px;
-  border: 1px solid var(--gray-light);
+  border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--white);
   font-size: 13px;
@@ -161,10 +161,10 @@
 
 .promoBtn {
   padding: 10px 16px;
-  border: 1px solid var(--charcoal);
+  border: 1px solid var(--ink);
   border-radius: 4px;
   background: var(--white);
-  color: var(--charcoal);
+  color: var(--ink);
   font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
@@ -179,7 +179,7 @@
 
 .paymentNote {
   font-size: 12px;
-  color: var(--gray);
+  color: var(--muted);
   text-align: center;
   line-height: 1.6;
 }
@@ -190,7 +190,7 @@
   max-width: 520px;
   margin: 48px auto;
   padding: 48px 32px;
-  background: var(--cream-light);
+  background: var(--surface);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -205,7 +205,7 @@
 
 .empty p,
 .confirmed p {
-  color: var(--gray);
+  color: var(--muted);
   font-size: 15px;
 }
 

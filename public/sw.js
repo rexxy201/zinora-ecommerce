@@ -1,4 +1,4 @@
-const CACHE_VERSION = "zinora-pwa-v1";
+const CACHE_VERSION = "zinora-pwa-v2";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;

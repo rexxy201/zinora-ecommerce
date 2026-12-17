@@ -1,97 +1,148 @@
-import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getStoreContent } from "@/lib/content-store";
+import HeroSlider from "@/components/HeroSlider";
 import ProductCard from "@/components/ProductCard";
+import TestimonialSlider from "@/components/TestimonialSlider";
 import GallerySection from "@/components/GallerySection";
+import NewsletterSection from "@/components/NewsletterSection";
 import ContactForm from "@/components/ContactForm";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 
-const TESTIMONIALS = [
-  {
-    quote:
-      "Zinora Fits completely transformed my wardrobe. The quality is unmatched and the designs are stunning. I get compliments every time I wear their pieces.",
-    author: "Amara Okafor",
-    city: "Lagos, Nigeria",
-  },
-  {
-    quote:
-      "Finally, a brand that understands affordable luxury. My entire family shops here — from my husband to my kids. The children's collection is absolutely adorable!",
-    author: "Chioma Adeleke",
-    city: "Abuja, Nigeria",
-  },
-  {
-    quote:
-      "The attention to detail is incredible. You can feel the African heritage in every piece. Zinora Fits is not just fashion — it's a movement.",
-    author: "Emmanuel Bassey",
-    city: "Accra, Ghana",
-  },
-];
-
 export default async function HomePage() {
-  const { collections, about, products, gallery } = await getStoreContent();
-  const featuredProducts = products.filter((p) => p.featured).slice(0, 4);
-  const displayProducts =
-    featuredProducts.length > 0 ? featuredProducts : products.slice(0, 4);
+  const { heroSlides, collections, about, products, gallery } =
+    await getStoreContent();
+
+  const menCol = collections.find((c) => c.id === "men");
+  const womenCol = collections.find((c) => c.id === "women");
+  const childCol = collections.find((c) => c.id === "children");
+
+  const quickStories = [
+    {
+      label: "New In",
+      href: "/shop",
+      image: products[0]?.image || "/images/women-boubou.jpg",
+    },
+    {
+      label: "Men",
+      href: "/shop?category=men",
+      image: menCol?.image || "/images/men-kaftan.jpg",
+    },
+    {
+      label: "Women",
+      href: "/shop?category=women",
+      image: womenCol?.image || "/images/women-dress.jpg",
+    },
+    {
+      label: "Children",
+      href: "/shop?category=children",
+      image: childCol?.image || "/images/children-set.jpg",
+    },
+    {
+      label: "Lookbook",
+      href: "/#gallery",
+      image: gallery[0]?.src || "/images/men-agbada.jpg",
+    },
+    {
+      label: "Atelier",
+      href: "/#about",
+      image: about.image || "/images/atelier-craft.jpg",
+    },
+    {
+      label: "Saved",
+      href: "/shop?saved=1",
+      image: products[1]?.image || "/images/women-adire.jpg",
+    },
+  ];
+
+  const featuredList = products.filter((p) => p.featured);
+  const newArrivals = (
+    featuredList.length >= 4
+      ? featuredList
+      : [...featuredList, ...products.filter((p) => !p.featured)]
+  ).slice(0, 4);
+
+  const bestsellerPool = products.filter((p) => p.badge === "Bestseller");
+  const bestSellers = (
+    bestsellerPool.length >= 4
+      ? bestsellerPool
+      : [
+          ...bestsellerPool,
+          ...products.filter(
+            (p) =>
+              p.badge !== "Bestseller" && !newArrivals.some((n) => n.slug === p.slug)
+          ),
+          ...products,
+        ]
+  )
+    .filter(
+      (item, index, arr) => arr.findIndex((x) => x.slug === item.slug) === index
+    )
+    .slice(0, 4);
 
   return (
-    <>
-      {/* Hero */}
-      <section className={styles.hero} id="home">
-        <div className={styles.heroGlow} aria-hidden="true" />
-        <div className={styles.heroContent}>
-          <div className={styles.heroEyebrow}>Est. 2024 — Lagos, Nigeria</div>
-          <h1>
-            Zinora <span>Fits</span>
-          </h1>
-          <div className={styles.heroTagline}>Affordable Luxury Fashion</div>
-          <p className={styles.heroDesc}>
-            Elevated African fashion for men, women, and children. Where
-            heritage meets modern elegance — crafted with pride, worn with
-            confidence.
-          </p>
-          <div className={styles.heroCta}>
-            <Link href="/shop" className="btn btn-primary">
-              Shop Collection
-            </Link>
-            <a href="#about" className="btn btn-outline-light">
-              Our Story
-            </a>
+    <div className={styles.page}>
+      {/* 1. Auto-playing 3-Slide Editorial Hero */}
+      <HeroSlider slides={heroSlides} />
+
+      {/* 2. Mobile-First Quick Stories Strip */}
+      <section className={styles.storiesSection} aria-label="Quick navigation">
+        <div className="container">
+          <div className={`${styles.storiesTrack} no-scrollbar`}>
+            {quickStories.map((story) => (
+              <Link key={story.label} href={story.href} className={styles.storyItem}>
+                <span className={styles.storyRing}>
+                  <span className={styles.storyThumb}>
+                    <Image
+                      src={story.image}
+                      alt={story.label}
+                      fill
+                      sizes="76px"
+                      style={{ objectFit: "cover" }}
+                    />
+                  </span>
+                </span>
+                <span className={styles.storyLabel}>{story.label}</span>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Collections */}
-      <section className={styles.collections} id="collections">
+      {/* 3. Our Collections */}
+      <section id="collections" className={styles.collectionsSection}>
         <div className="container">
           <div className="section-header">
-            <div className="gold-line" />
+            <div className="accent-line" />
             <h2>Our Collections</h2>
             <p>
-              Discover curated pieces that celebrate African culture with
-              contemporary sophistication.
+              Architecturally cut silhouettes in West African woven silks,
+              cashmere-cotton blends, and artisan hand-dyed prints.
             </p>
           </div>
-          <div className={styles.collectionGrid}>
+
+          <div className={`${styles.collectionsGrid} no-scrollbar`}>
             {collections.map((col) => (
               <Link
                 key={col.id}
                 href={col.href}
-                className={styles.collectionCard}
+                className={`${styles.collectionCard} image-zoom-effect`}
               >
-                <Image
-                  src={col.image}
-                  alt={`${col.title}'s Collection`}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                  className={styles.collectionImg}
-                />
-                <div className={styles.collectionOverlay}>
+                <div className={`${styles.collectionMedia} image-frame`}>
+                  <Image
+                    src={col.image}
+                    alt={col.title}
+                    fill
+                    sizes="(max-width: 768px) 78vw, 33vw"
+                    style={{ objectFit: "cover", objectPosition: "center 20%" }}
+                  />
+                </div>
+                <div className={styles.collectionBody}>
+                  <span className={styles.collectionTag}>{col.subtitle}</span>
                   <h3>{col.title}</h3>
-                  <p>{col.subtitle}</p>
-                  <span className={styles.collectionArrow}>Explore →</span>
+                  <span className="link-underline">Explore Collection</span>
                 </div>
               </Link>
             ))}
@@ -99,156 +150,261 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Featured Pieces */}
-      <section className={styles.featured} id="featured">
+      {/* 4. New Arrivals */}
+      <section className={styles.productsSection}>
         <div className="container">
-          <div className={styles.featuredHeader}>
+          <div className={styles.rowHeader}>
             <div>
-              <div className="gold-line-left" />
-              <h2>Featured Pieces</h2>
-              <p>
-                Hand-finished silhouettes ready to ship from our Lagos atelier.
-              </p>
+              <div className="accent-line-left" />
+              <span className={styles.kicker}>Seasonal Drop</span>
+              <h2>New Arrivals</h2>
             </div>
-            <Link href="/shop" className="btn btn-outline-dark">
+            <Link href="/shop" className="link-underline">
               View All Pieces
             </Link>
           </div>
-          <div className={styles.productGrid}>
-            {displayProducts.map((product) => (
+
+          <div className={styles.productsGrid}>
+            {newArrivals.map((product) => (
               <ProductCard key={product.slug} product={product} />
             ))}
           </div>
         </div>
       </section>
 
-      {/* About */}
-      <section className={styles.about} id="about">
+      {/* 5. 4 Service Highlights */}
+      <section className={styles.servicesSection} aria-label="House Guarantees">
+        <div className="container">
+          <div className={styles.servicesGrid}>
+            <div className={styles.serviceCard}>
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                aria-hidden="true"
+                className={styles.serviceIcon}
+              >
+                <path d="M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8L12 2Z" />
+              </svg>
+              <h3>Bespoke Tailoring</h3>
+              <p>Custom measurements hand-finished in our Victoria Island studio.</p>
+            </div>
+
+            <div className={styles.serviceCard}>
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                aria-hidden="true"
+                className={styles.serviceIcon}
+              >
+                <rect x="2" y="7" width="14" height="10" />
+                <path d="M16 10h4l2 3v4h-6z" />
+                <circle cx="6.5" cy="18.5" r="1.5" />
+                <circle cx="18.5" cy="18.5" r="1.5" />
+              </svg>
+              <h3>DHL Express Delivery</h3>
+              <p>Fast dispatch across Lagos &amp; tracked flights to UK &amp; USA.</p>
+            </div>
+
+            <div className={styles.serviceCard}>
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                aria-hidden="true"
+                className={styles.serviceIcon}
+              >
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <h3>Seamless Exchanges</h3>
+              <p>14-day complimentary alterations and fit adjustments worldwide.</p>
+            </div>
+
+            <div className={styles.serviceCard}>
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                aria-hidden="true"
+                className={styles.serviceIcon}
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              <h3>Private Client Care</h3>
+              <p>Dedicated wardrobe stylists via WhatsApp and email concierge.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Atelier Split Feature with Rotating Circular Seal */}
+      <section id="about" className={styles.aboutSection}>
         <div className="container">
           <div className={styles.aboutGrid}>
-            <div className={styles.aboutImageWrap}>
-              <Image
-                src={about.image}
-                alt={about.title}
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                style={{ objectFit: "cover" }}
-              />
+            <div className={styles.aboutMediaCol}>
+              <div className={`${styles.aboutImageWrap} image-zoom-effect`}>
+                <div className="image-frame">
+                  <Image
+                    src={about.image}
+                    alt={about.title}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 48vw"
+                    style={{ objectFit: "cover" }}
+                  />
+                </div>
+              </div>
+
+              <div className={styles.sealWrap} aria-hidden="true">
+                <svg
+                  viewBox="0 0 140 140"
+                  className={`${styles.sealSvg} spin-slow`}
+                >
+                  <defs>
+                    <path
+                      id="zinora-seal-path"
+                      d="M 70, 70 m -50, 0 a 50,50 0 1,1 100,0 a 50,50 0 1,1 -100,0"
+                    />
+                  </defs>
+                  <circle
+                    cx="70"
+                    cy="70"
+                    r="64"
+                    fill="rgba(255,255,255,0.92)"
+                    stroke="#6d28d9"
+                    strokeWidth="1"
+                  />
+                  <text
+                    fill="#6d28d9"
+                    fontSize="10.2"
+                    fontWeight="600"
+                    letterSpacing="2.4"
+                  >
+                    <textPath href="#zinora-seal-path">
+                      ZINORA FITS &bull; LAGOS ATELIER &bull; EST 2024 &bull;
+                    </textPath>
+                  </text>
+                  <text
+                    x="70"
+                    y="75"
+                    textAnchor="middle"
+                    fill="#111111"
+                    fontSize="18"
+                    fontFamily="Georgia, serif"
+                  >
+                    Z
+                  </text>
+                </svg>
+              </div>
             </div>
-            <div className={styles.aboutContent}>
-              <div className="gold-line-left" />
+
+            <div className={styles.aboutTextCol}>
+              <div className="accent-line-left" />
+              <span className={styles.kicker}>House Of Tailoring</span>
               <h2>{about.title}</h2>
-              <p>{about.paragraph1}</p>
-              <p>{about.paragraph2}</p>
-              <div className={styles.stats}>
-                <div>
-                  <span className={styles.statValue}>500+</span>
-                  <span className={styles.statLabel}>Happy Clients</span>
-                </div>
-                <div>
-                  <span className={styles.statValue}>{collections.length}</span>
-                  <span className={styles.statLabel}>Collections</span>
-                </div>
-                <div>
-                  <span className={styles.statValue}>100%</span>
-                  <span className={styles.statLabel}>Quality</span>
-                </div>
+              <p className={styles.aboutLead}>{about.paragraph1}</p>
+              <p className={styles.aboutBody}>{about.paragraph2}</p>
+              <div className={styles.aboutActions}>
+                <Link href="/shop" className="btn btn-dark">
+                  Explore Pieces
+                </Link>
+                <a href="#contact" className="btn btn-outline-dark">
+                  Private Fitting
+                </a>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Dark Lookbook Gallery with Lightbox */}
-      <GallerySection items={gallery} />
-
-      {/* Testimonials */}
-      <section className={styles.testimonials}>
+      {/* 7. Best Sellers */}
+      <section className={styles.bestSellersSection}>
         <div className="container">
-          <div className="section-header">
-            <div className="gold-line" />
-            <h2>What Our Clients Say</h2>
-            <p>Real stories from the Zinora family.</p>
+          <div className={styles.rowHeader}>
+            <div>
+              <div className="accent-line-left" />
+              <span className={styles.kicker}>Most Requested</span>
+              <h2>Signature Best Sellers</h2>
+            </div>
+            <Link href="/shop" className="link-underline">
+              Shop Catalog
+            </Link>
           </div>
-          <div className={styles.testimonialGrid}>
-            {TESTIMONIALS.map((t) => (
-              <div key={t.author} className={styles.testimonialCard}>
-                <div>
-                  <div className={styles.stars} aria-label="5 out of 5 stars">
-                    ★★★★★
-                  </div>
-                  <p className={styles.quote}>&ldquo;{t.quote}&rdquo;</p>
-                </div>
-                <div>
-                  <div className={styles.authorName}>{t.author}</div>
-                  <div className={styles.authorCity}>{t.city}</div>
-                </div>
-              </div>
+
+          <div className={styles.productsGrid}>
+            {bestSellers.map((product) => (
+              <ProductCard key={product.slug} product={product} />
             ))}
           </div>
         </div>
       </section>
 
-      {/* Contact */}
-      <section className={styles.contact} id="contact">
+      {/* 8. Client Compliments Slider */}
+      <TestimonialSlider />
+
+      {/* 9. Lookbook Gallery */}
+      <GallerySection items={gallery} />
+
+      {/* 10. Private List Newsletter */}
+      <NewsletterSection />
+
+      {/* 11. Contact Atelier */}
+      <section id="contact" className={styles.contactSection}>
         <div className="container">
-          <div className="section-header">
-            <div className="gold-line" />
-            <h2>Get in Touch</h2>
-            <p>
-              We&apos;d love to hear from you. Reach out for orders,
-              collaborations, or bespoke fittings.
-            </p>
-          </div>
           <div className={styles.contactGrid}>
             <div className={styles.contactInfo}>
-              <h3>Let&apos;s Connect</h3>
-              <p className={styles.contactIntro}>
-                Whether you&apos;re looking for a custom piece, family matching
-                sets, bulk orders, or just want to learn more about Zinora Fits,
-                our team is here to help.
+              <div className="accent-line-left" />
+              <span className={styles.kicker}>Atelier Concierge</span>
+              <h2>Private Appointments &amp; Custom Orders</h2>
+              <p className={styles.contactDesc}>
+                Whether commissioning bridal aso-ebi ensembles, executive
+                kaftans, or international trunk sizing — our Lagos tailoring
+                house responds within one business day.
               </p>
-              <div className={styles.detailItem}>
-                <div className={styles.detailIcon} aria-hidden="true">
-                  ✉
+
+              <dl className={styles.contactDetails}>
+                <div>
+                  <dt>Studio</dt>
+                  <dd>Victoria Island, Lagos, Nigeria</dd>
                 </div>
                 <div>
-                  <h4>Email</h4>
-                  <span>hello@zinorafits.com</span>
-                </div>
-              </div>
-              <div className={styles.detailItem}>
-                <div className={styles.detailIcon} aria-hidden="true">
-                  ◎
-                </div>
-                <div>
-                  <h4>Location</h4>
-                  <span>Lagos, Nigeria</span>
-                </div>
-              </div>
-              <div className={styles.detailItem}>
-                <div className={styles.detailIcon} aria-hidden="true">
-                  ☎
+                  <dt>Email</dt>
+                  <dd>
+                    <a href="mailto:hello@zinorafits.com">
+                      hello@zinorafits.com
+                    </a>
+                  </dd>
                 </div>
                 <div>
-                  <h4>Phone</h4>
-                  <span>+234 800 ZINORA</span>
-                </div>
-              </div>
-              <div className={styles.detailItem}>
-                <div className={styles.detailIcon} aria-hidden="true">
-                  ◷
+                  <dt>Concierge Line</dt>
+                  <dd>
+                    <a href="tel:+234800946672">+234 800 ZINORA</a>
+                  </dd>
                 </div>
                 <div>
-                  <h4>Hours</h4>
-                  <span>Mon — Sat: 9AM — 6PM WAT</span>
+                  <dt>Atelier Hours</dt>
+                  <dd>Mon &ndash; Sat: 9AM &ndash; 6PM WAT</dd>
                 </div>
-              </div>
+              </dl>
             </div>
+
             <ContactForm />
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

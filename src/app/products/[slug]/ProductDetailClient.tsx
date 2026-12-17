@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Product } from "@/data/products";
+import type { Product } from "@/data/products";
 import { useStore } from "@/context/StoreContext";
 import ProductCard from "@/components/ProductCard";
 import styles from "./product.module.css";
@@ -17,16 +17,48 @@ export default function ProductDetailClient({
   product,
   related,
 }: ProductDetailClientProps) {
-  const { format, addToCart, toggleWishlist, isWishlisted } = useStore();
-  const [activeImage, setActiveImage] = useState(product.gallery[0]);
-  const [selectedColor, setSelectedColor] = useState(product.colors[0].name);
+  const { addToCart, toggleWishlist, isWishlisted, format } = useStore();
+  const images =
+    product.gallery && product.gallery.length > 0
+      ? product.gallery
+      : [product.image];
+
+  const [activeImage, setActiveImage] = useState(0);
+  const [selectedColor, setSelectedColor] = useState(
+    product.colors[0]?.name || "Default"
+  );
   const [selectedSize, setSelectedSize] = useState(
-    product.sizes[Math.min(1, product.sizes.length - 1)]
+    product.sizes[1] || product.sizes[0] || "M"
   );
   const [quantity, setQuantity] = useState(1);
-  const [openAccordion, setOpenAccordion] = useState<string | null>("fabric");
+  const [openSection, setOpenSection] = useState<"fabric" | "delivery" | null>(
+    "fabric"
+  );
 
-  const saved = isWishlisted(product.slug);
+  const mobileTrackRef = useRef<HTMLDivElement | null>(null);
+  const wishlisted = isWishlisted(product.slug);
+
+  const handleMobileScroll = () => {
+    const el = mobileTrackRef.current;
+    if (!el || el.clientWidth === 0) return;
+    const idx = Math.round(el.scrollLeft / el.clientWidth);
+    const clamped = Math.max(0, Math.min(idx, images.length - 1));
+    if (clamped !== activeImage) {
+      setActiveImage(clamped);
+    }
+  };
+
+  const scrollToSlide = (idx: number) => {
+    setActiveImage(idx);
+    const el = mobileTrackRef.current;
+    if (el) {
+      el.scrollTo({ left: idx * el.clientWidth, behavior: "smooth" });
+    }
+  };
+
+  const handleAdd = () => {
+    addToCart(product, selectedColor, selectedSize, quantity);
+  };
 
   return (
     <div className={styles.page}>
@@ -34,56 +66,105 @@ export default function ProductDetailClient({
         <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
           <Link href="/">Home</Link>
           <span>/</span>
+          <Link href="/shop">Shop</Link>
+          <span>/</span>
           <Link href={`/shop?category=${product.category}`}>
             {product.category}
           </Link>
           <span>/</span>
-          <span>{product.name}</span>
+          <span aria-current="page">{product.name}</span>
         </nav>
 
         <div className={styles.grid}>
-          {/* Gallery */}
+          {/* Media Gallery: Swipe carousel on mobile, click thumbnails on desktop */}
           <div className={styles.gallery}>
-            <div className={styles.mainImage}>
-              <Image
-                src={activeImage}
-                alt={product.name}
-                fill
-                priority
-                sizes="(max-width: 960px) 100vw, 55vw"
-                style={{ objectFit: "cover" }}
-              />
-            </div>
-            {product.gallery.length > 1 && (
-              <div className={styles.thumbRow}>
-                {product.gallery.map((img, i) => (
-                  <button
-                    key={img + i}
-                    type="button"
-                    onClick={() => setActiveImage(img)}
-                    className={`${styles.thumbBtn} ${
-                      activeImage === img ? styles.thumbActive : ""
-                    }`}
-                    aria-label={`View image ${i + 1}`}
-                  >
+            {/* Mobile horizontal continuous snap swipe gallery */}
+            <div className={styles.mobileSwipeGallery}>
+              <div
+                ref={mobileTrackRef}
+                onScroll={handleMobileScroll}
+                className={`${styles.mobileSwipeTrack} no-scrollbar`}
+                aria-label={`${product.name} gallery`}
+              >
+                {images.map((src, i) => (
+                  <div key={`${src}-${i}`} className={styles.mobileSlide}>
                     <Image
-                      src={img}
-                      alt={`${product.name} detail ${i + 1}`}
+                      src={src}
+                      alt={`${product.name} view ${i + 1}`}
                       fill
-                      sizes="82px"
-                      style={{ objectFit: "cover" }}
+                      priority={i === 0}
+                      sizes="100vw"
+                      style={{ objectFit: "cover", objectPosition: "center 20%" }}
                     />
-                  </button>
+                  </div>
                 ))}
               </div>
-            )}
+
+              {images.length > 1 && (
+                <div className={styles.mobileDots}>
+                  {images.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => scrollToSlide(i)}
+                      aria-label={`View image ${i + 1}`}
+                      className={`${styles.mobileDot} ${
+                        activeImage === i ? styles.mobileDotActive : ""
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Desktop gallery */}
+            <div className={styles.desktopGallery}>
+              <div className={styles.mainImage}>
+                <Image
+                  src={images[activeImage] || product.image}
+                  alt={product.name}
+                  fill
+                  priority
+                  sizes="48vw"
+                  style={{ objectFit: "cover", objectPosition: "center 20%" }}
+                />
+              </div>
+
+              {images.length > 1 && (
+                <div className={styles.thumbRow}>
+                  {images.map((src, i) => (
+                    <button
+                      key={`${src}-thumb-${i}`}
+                      type="button"
+                      onClick={() => setActiveImage(i)}
+                      className={`${styles.thumbBtn} ${
+                        activeImage === i ? styles.thumbActive : ""
+                      }`}
+                      aria-label={`Select thumbnail ${i + 1}`}
+                    >
+                      <Image
+                        src={src}
+                        alt={`${product.name} thumbnail ${i + 1}`}
+                        fill
+                        sizes="88px"
+                        style={{ objectFit: "cover" }}
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Details */}
+          {/* Product Details */}
           <div className={styles.details}>
-            <span className={styles.sku}>
-              {product.sku} · {product.category}
-            </span>
+            <div className={styles.metaTop}>
+              <span className={styles.sku}>{product.sku}</span>
+              {product.badge && (
+                <span className={styles.badge}>{product.badge}</span>
+              )}
+            </div>
+
             <h1>{product.name}</h1>
             <p className={styles.subtitle}>{product.subtitle}</p>
 
@@ -96,7 +177,7 @@ export default function ProductDetailClient({
               )}
             </div>
 
-            {/* Color Swatches */}
+            {/* Color Selection */}
             <div>
               <div className={styles.optionLabel}>
                 Color: <strong>{selectedColor}</strong>
@@ -107,11 +188,10 @@ export default function ProductDetailClient({
                     key={c.name}
                     type="button"
                     onClick={() => setSelectedColor(c.name)}
+                    aria-label={c.name}
                     className={`${styles.swatchBtn} ${
                       selectedColor === c.name ? styles.swatchActive : ""
                     }`}
-                    aria-label={`Select color ${c.name}`}
-                    title={c.name}
                   >
                     <span
                       className={styles.swatchFill}
@@ -122,7 +202,7 @@ export default function ProductDetailClient({
               </div>
             </div>
 
-            {/* Size Selector */}
+            {/* Size Selection */}
             <div>
               <div className={styles.optionLabel}>
                 Size: <strong>{selectedSize}</strong>
@@ -143,22 +223,22 @@ export default function ProductDetailClient({
               </div>
             </div>
 
-            {/* Quantity & Add to Bag */}
+            {/* Actions */}
             <div className={styles.actionRow}>
               <div className={styles.qtyBox}>
                 <button
                   type="button"
-                  className={styles.qtyBtn}
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  className={styles.qtyBtn}
                   aria-label="Decrease quantity"
                 >
-                  −
+                  &minus;
                 </button>
                 <span className={styles.qtyVal}>{quantity}</span>
                 <button
                   type="button"
-                  className={styles.qtyBtn}
                   onClick={() => setQuantity((q) => q + 1)}
+                  className={styles.qtyBtn}
                   aria-label="Increase quantity"
                 >
                   +
@@ -166,32 +246,35 @@ export default function ProductDetailClient({
               </div>
 
               <button
-                id="pdp-add-to-bag"
                 type="button"
+                onClick={handleAdd}
                 className="btn btn-primary"
                 style={{ flex: 1 }}
-                onClick={() =>
-                  addToCart(product, selectedColor, selectedSize, quantity)
-                }
               >
                 Add to Bag
               </button>
 
               <button
                 type="button"
-                className={`${styles.wishBtn} ${saved ? styles.wishActive : ""}`}
-                onClick={() => toggleWishlist(product.slug, product.name)}
-                aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+                onClick={() => toggleWishlist(product.slug)}
+                aria-label={
+                  wishlisted ? "Remove from wishlist" : "Add to wishlist"
+                }
+                aria-pressed={wishlisted}
+                className={`${styles.wishBtn} ${
+                  wishlisted ? styles.wishActive : ""
+                }`}
               >
                 <svg
                   width="20"
                   height="20"
                   viewBox="0 0 24 24"
-                  fill={saved ? "currentColor" : "none"}
+                  fill={wishlisted ? "currentColor" : "none"}
                   stroke="currentColor"
                   strokeWidth="1.8"
+                  aria-hidden="true"
                 >
-                  <path d="M12 21s-7-4.5-9.3-8.5C.8 9.1 2.7 5 6.5 5c2.1 0 3.7 1.2 4.5 2.6C11.8 6.2 13.4 5 15.5 5c3.8 0 5.7 4.1 3.8 7.5C19 16.5 12 21 12 21z" />
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                 </svg>
               </button>
             </div>
@@ -204,18 +287,18 @@ export default function ProductDetailClient({
                 <button
                   type="button"
                   className={styles.accordionTrigger}
+                  aria-expanded={openSection === "fabric"}
                   onClick={() =>
-                    setOpenAccordion(
-                      openAccordion === "fabric" ? null : "fabric"
-                    )
+                    setOpenSection((s) => (s === "fabric" ? null : "fabric"))
                   }
-                  aria-expanded={openAccordion === "fabric"}
                 >
                   <span>Fabric &amp; Care</span>
-                  <span>{openAccordion === "fabric" ? "−" : "+"}</span>
+                  <span>{openSection === "fabric" ? "−" : "+"}</span>
                 </button>
-                {openAccordion === "fabric" && (
-                  <p className={styles.accordionBody}>{product.fabricAndCare}</p>
+                {openSection === "fabric" && (
+                  <p className={styles.accordionBody}>
+                    {product.fabricAndCare}
+                  </p>
                 )}
               </div>
 
@@ -223,17 +306,17 @@ export default function ProductDetailClient({
                 <button
                   type="button"
                   className={styles.accordionTrigger}
+                  aria-expanded={openSection === "delivery"}
                   onClick={() =>
-                    setOpenAccordion(
-                      openAccordion === "delivery" ? null : "delivery"
+                    setOpenSection((s) =>
+                      s === "delivery" ? null : "delivery"
                     )
                   }
-                  aria-expanded={openAccordion === "delivery"}
                 >
                   <span>Delivery &amp; Returns</span>
-                  <span>{openAccordion === "delivery" ? "−" : "+"}</span>
+                  <span>{openSection === "delivery" ? "−" : "+"}</span>
                 </button>
-                {openAccordion === "delivery" && (
+                {openSection === "delivery" && (
                   <p className={styles.accordionBody}>{product.deliveryInfo}</p>
                 )}
               </div>
@@ -241,18 +324,21 @@ export default function ProductDetailClient({
           </div>
         </div>
 
-        {/* Related */}
-        <section className={styles.related}>
-          <h2>You May Also Like</h2>
-          <div className={styles.relatedGrid}>
-            {related.map((item) => (
-              <ProductCard key={item.slug} product={item} />
-            ))}
-          </div>
-        </section>
+        {/* Related Pieces */}
+        {related.length > 0 && (
+          <section className={styles.related}>
+            <div className="accent-line-left" />
+            <h2>You May Also Appreciate</h2>
+            <div className={styles.relatedGrid}>
+              {related.map((item) => (
+                <ProductCard key={item.slug} product={item} />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
-      {/* Sticky Mobile Add-to-Bag Bar */}
+      {/* Sticky Mobile Buy Bar above bottom nav */}
       <div className={styles.mobileBuyBar}>
         <div className={styles.mobileBuyMeta}>
           <span className={styles.mobileBuyPrice}>
@@ -264,11 +350,8 @@ export default function ProductDetailClient({
         </div>
         <button
           type="button"
+          onClick={handleAdd}
           className="btn btn-primary"
-          style={{ padding: "12px 22px", flexShrink: 0 }}
-          onClick={() =>
-            addToCart(product, selectedColor, selectedSize, quantity)
-          }
         >
           Add to Bag
         </button>

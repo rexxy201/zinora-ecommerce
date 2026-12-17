@@ -18,6 +18,7 @@ export async function PUT(request: Request) {
     const current = await getStoreContent();
 
     const updated: StoreContent = {
+      heroSlides: body.heroSlides ?? current.heroSlides,
       collections: body.collections ?? current.collections,
       about: body.about ?? current.about,
       products: body.products ?? current.products,

@@ -196,6 +196,16 @@ export default function MobileBottomNav() {
               </li>
               <li>
                 <Link
+                  href="/shop?saved=1"
+                  className={styles.sheetLink}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <span>Saved Wishlist</span>
+                  <span>→</span>
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/#about"
                   className={styles.sheetLink}
                   onClick={() => setMenuOpen(false)}

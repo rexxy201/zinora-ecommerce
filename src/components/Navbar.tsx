@@ -19,51 +19,37 @@ const NAV_ITEMS = [
 
 export default function Navbar() {
   const pathname = usePathname();
-  const isHome = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const { currency, setCurrency, cartCount, openCart } = useStore();
+  const { currency, setCurrency, cartCount, wishlist, openCart } = useStore();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  const isSolid = !isHome || scrolled;
-
   return (
-    <>
-      <header
-        id="zinora-navbar"
-        className={`${styles.nav} ${
-          isSolid ? styles.navSolid : styles.navTransparent
-        }`}
-      >
+    <header
+      id="zinora-navbar"
+      className={`${styles.header} ${scrolled ? styles.headerScrolled : ""}`}
+    >
+      <div className={styles.inner}>
         <Link href="/" className={styles.logo} aria-label="Zinora Fits Home">
-          ZINORA
+          <span>ZINORA</span>
+          <span className={styles.logoDot} aria-hidden="true" />
         </Link>
 
         <nav aria-label="Primary Navigation">
-          <ul className={styles.links}>
+          <ul className={styles.navList}>
             {NAV_ITEMS.map((item) => {
               const active = item.href === pathname;
               return (
                 <li key={item.label}>
                   <Link
                     href={item.href}
-                    className={`${styles.link} ${
-                      active ? styles.linkActive : ""
-                    }`}
+                    className="link-underline"
+                    data-active={active ? "true" : undefined}
                   >
                     {item.label}
                   </Link>
@@ -92,18 +78,37 @@ export default function Navbar() {
           </select>
 
           <Link
+            href="/shop?saved=1"
+            className={styles.textAction}
+            aria-label={`Wishlist (${wishlist.length} saved items)`}
+          >
+            Wishlist (
+            <span className={styles.countAccent}>{wishlist.length}</span>)
+          </Link>
+
+          <button
+            id="open-bag-button"
+            type="button"
+            onClick={openCart}
+            className={styles.textAction}
+            aria-label={`Open shopping bag (${cartCount} items)`}
+          >
+            Bag (<span className={styles.countAccent}>{cartCount}</span>)
+          </button>
+
+          <Link
             href="/shop"
             className={styles.iconBtn}
             aria-label="Search catalog"
             title="Search catalog"
           >
             <svg
-              width="20"
-              height="20"
+              width="19"
+              height="19"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.7"
+              strokeWidth="1.6"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
@@ -112,109 +117,26 @@ export default function Navbar() {
             </svg>
           </Link>
 
-          <button
-            id="open-bag-button"
-            type="button"
-            onClick={openCart}
-            className={styles.iconBtn}
-            aria-label={`Open shopping bag (${cartCount} items)`}
-            title="Shopping Bag"
+          <Link
+            href="/shop?saved=1"
+            className={`${styles.iconBtn} ${styles.wishBtn}`}
+            aria-label={`Saved wishlist (${wishlist.length} items)`}
+            title="Wishlist"
           >
             <svg
-              width="20"
-              height="20"
+              width="19"
+              height="19"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              strokeWidth="1.6"
             >
-              <path d="M6 7h12l-1 13H7L6 7z" />
-              <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+              <path d="M12 21s-7-4.5-9.3-8.5C.8 9.1 2.7 5 6.5 5c2.1 0 3.7 1.2 4.5 2.6C11.8 6.2 13.4 5 15.5 5c3.8 0 5.7 4.1 3.8 7.5C19 16.5 12 21 12 21z" />
             </svg>
-            {cartCount > 0 && <span className={styles.badge}>{cartCount}</span>}
-          </button>
-
-          <button
-            id="mobile-menu-toggle"
-            type="button"
-            className={styles.mobileToggle}
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation menu"
-          >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <line x1="3" y1="6" x2="21" y2="6" />
-              <line x1="3" y1="12" x2="21" y2="12" />
-              <line x1="3" y1="18" x2="21" y2="18" />
-            </svg>
-          </button>
+            {wishlist.length > 0 && <span className={styles.wishDot} />}
+          </Link>
         </div>
-      </header>
-
-      {mobileOpen && (
-        <div
-          className={styles.mobileDrawer}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile Navigation"
-        >
-          <button
-            type="button"
-            className={styles.mobileClose}
-            onClick={() => setMobileOpen(false)}
-            aria-label="Close navigation menu"
-          >
-            ×
-          </button>
-
-          <ul className={styles.mobileNavList}>
-            {NAV_ITEMS.map((item) => (
-              <li key={item.label}>
-                <Link
-                  href={item.href}
-                  className={styles.mobileNavLink}
-                  onClick={() => setMobileOpen(false)}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link
-                href="/cart"
-                className={styles.mobileNavLink}
-                onClick={() => setMobileOpen(false)}
-              >
-                Shopping Bag ({cartCount})
-              </Link>
-            </li>
-          </ul>
-
-          <div className={styles.mobileCurrencyRow}>
-            <span>Currency</span>
-            <select
-              aria-label="Select currency mobile"
-              className={styles.currencySelect}
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-            >
-              {CURRENCY_LIST.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      )}
-    </>
+      </div>
+    </header>
   );
 }

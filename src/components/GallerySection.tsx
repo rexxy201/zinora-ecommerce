@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { GalleryItem } from "@/lib/content-store";
@@ -13,24 +13,30 @@ interface GallerySectionProps {
 export default function GallerySection({ items }: GallerySectionProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
+  const closeLightbox = useCallback(() => setActiveIndex(null), []);
+
+  const showPrev = useCallback(() => {
+    setActiveIndex((prev) =>
+      prev === null ? null : (prev - 1 + items.length) % items.length
+    );
+  }, [items.length]);
+
+  const showNext = useCallback(() => {
+    setActiveIndex((prev) =>
+      prev === null ? null : (prev + 1) % items.length
+    );
+  }, [items.length]);
+
   useEffect(() => {
     if (activeIndex === null) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveIndex(null);
-      if (e.key === "ArrowRight") {
-        setActiveIndex((prev) =>
-          prev === null ? null : (prev + 1) % items.length
-        );
-      }
-      if (e.key === "ArrowLeft") {
-        setActiveIndex((prev) =>
-          prev === null ? null : (prev - 1 + items.length) % items.length
-        );
-      }
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") showPrev();
+      if (e.key === "ArrowRight") showNext();
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeIndex, items.length]);
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [activeIndex, closeLightbox, showPrev, showNext]);
 
   const activeItem = activeIndex !== null ? items[activeIndex] : null;
 
@@ -38,98 +44,107 @@ export default function GallerySection({ items }: GallerySectionProps) {
     <section id="gallery" className={styles.section}>
       <div className="container">
         <div className={`section-header ${styles.header}`}>
-          <div className="gold-line" />
-          <h2>The Gallery</h2>
+          <div className="accent-line" />
+          <h2>The Lookbook Gallery</h2>
           <p>
-            A glimpse into the Zinora world — where every stitch tells a story.
+            A glimpse into the Zinora world — where every hand-finished stitch
+            tells a story.
           </p>
         </div>
 
-        <div className={styles.grid}>
+        <div className={`${styles.grid} no-scrollbar`}>
           {items.map((item, idx) => (
             <button
-              key={item.id || `${item.title}-${idx}`}
+              key={item.id}
               type="button"
-              className={styles.tile}
               onClick={() => setActiveIndex(idx)}
-              aria-label={`View ${item.title}`}
+              className={`${styles.card} image-zoom-effect`}
+              aria-label={`View ${item.title} lookbook photo`}
             >
-              <Image
-                src={item.src}
-                alt={item.title}
-                fill
-                sizes="(max-width: 1024px) 50vw, 25vw"
-                className={styles.tileImg}
-              />
-              <div className={styles.tileOverlay}>
-                <span className={styles.tileLabel}>View Look</span>
-                <span className={styles.tileTitle}>{item.title}</span>
+              <div className={`${styles.mediaWrap} image-frame`}>
+                <Image
+                  src={item.src}
+                  alt={item.title}
+                  fill
+                  sizes="(max-width: 768px) 74vw, 33vw"
+                  style={{ objectFit: "cover" }}
+                />
+                <span className={styles.tag}>Look {String(idx + 1).padStart(2, "0")}</span>
+              </div>
+              <div className={styles.captionBar}>
+                <h3 className={styles.lookTitle}>{item.title}</h3>
+                <p className={styles.lookCaption}>{item.caption}</p>
               </div>
             </button>
           ))}
         </div>
       </div>
 
-      {activeItem && activeIndex !== null && (
+      {activeItem && (
         <div
           className={styles.lightbox}
           role="dialog"
           aria-modal="true"
           aria-label={activeItem.title}
-          onClick={() => setActiveIndex(null)}
+          onClick={closeLightbox}
         >
           <div
-            className={styles.lightboxCard}
+            className={styles.lightboxInner}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
-              className={styles.lightboxClose}
-              onClick={() => setActiveIndex(null)}
-              aria-label="Close lookbook preview"
+              className={styles.closeBtn}
+              onClick={closeLightbox}
+              aria-label="Close gallery lightbox"
             >
-              ×
+              &times;
             </button>
+
             <div className={styles.lightboxMedia}>
               <Image
                 src={activeItem.src}
                 alt={activeItem.title}
                 fill
-                sizes="(max-width: 720px) 100vw, 500px"
+                sizes="(max-width: 900px) 100vw, 60vw"
                 style={{ objectFit: "cover" }}
               />
             </div>
+
             <div className={styles.lightboxInfo}>
-              <div className="gold-line-left" />
+              <div className="accent-line-left" />
+              <span className={styles.lightboxEyebrow}>
+                Zinora Editorial Archive
+              </span>
               <h3>{activeItem.title}</h3>
               <p>{activeItem.caption}</p>
-              <Link
-                href={`/products/${activeItem.slug}`}
-                className="btn btn-primary"
-                onClick={() => setActiveIndex(null)}
-              >
-                Shop This Piece
-              </Link>
+
+              <div className={styles.lightboxActions}>
+                <Link
+                  href={`/products/${activeItem.slug}`}
+                  className="btn btn-primary"
+                  onClick={closeLightbox}
+                >
+                  Shop This Look
+                </Link>
+              </div>
+
               <div className={styles.navBtns}>
                 <button
                   type="button"
+                  onClick={showPrev}
                   className={styles.navBtn}
-                  onClick={() =>
-                    setActiveIndex(
-                      (activeIndex - 1 + items.length) % items.length
-                    )
-                  }
+                  aria-label="Previous look"
                 >
-                  ← Prev
+                  &larr; Prev
                 </button>
                 <button
                   type="button"
+                  onClick={showNext}
                   className={styles.navBtn}
-                  onClick={() =>
-                    setActiveIndex((activeIndex + 1) % items.length)
-                  }
+                  aria-label="Next look"
                 >
-                  Next →
+                  Next &rarr;
                 </button>
               </div>
             </div>

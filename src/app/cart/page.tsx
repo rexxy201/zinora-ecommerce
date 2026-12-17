@@ -51,7 +51,7 @@ export default function CartPage() {
     <div className={styles.page}>
       <div className="container">
         <div className={styles.header}>
-          <div className="gold-line-left" />
+          <div className="accent-line-left" />
           <h1>Your Shopping Bag</h1>
         </div>
 

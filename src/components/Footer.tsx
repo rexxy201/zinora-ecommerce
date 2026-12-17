@@ -1,133 +1,159 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useStore } from "@/context/StoreContext";
 import styles from "./Footer.module.css";
 
-export default function Footer() {
-  const [email, setEmail] = useState("");
-  const { showToast } = useStore();
+type AccordionSection = "shop" | "house" | "contact";
 
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    setEmail("");
-    showToast("Welcome to the Zinora Fits inner circle!");
+export default function Footer() {
+  const [openSection, setOpenSection] = useState<AccordionSection | null>(null);
+
+  const toggleSection = (section: AccordionSection) => {
+    setOpenSection((prev) => (prev === section ? null : section));
   };
 
   return (
     <footer className={styles.footer}>
       <div className="container">
         <div className={styles.grid}>
-          <div>
+          {/* Brand Column */}
+          <div className={styles.brandCol}>
             <Link href="/" className={styles.logo}>
-              ZINORA
+              ZINORA FITS
             </Link>
-            <p className={styles.brandCopy}>
-              Affordable luxury fashion rooted in African heritage. Dressing
-              men, women, and children in confidence from Lagos to the world
-              since 2024.
+            <p className={styles.brandTagline}>
+              Crafted Heritage, Designed for Today. Contemporary African
+              bespoke tailoring and luxury capsule wear — hand-finished in
+              Lagos for clients worldwide.
             </p>
-            <div className={styles.socials}>
+            <div className={styles.socials} aria-label="Social Media">
               <a
-                href="#contact"
-                className={styles.socialLink}
+                href="https://instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="Instagram"
+                className={styles.socialLink}
               >
                 IG
               </a>
               <a
-                href="#contact"
-                className={styles.socialLink}
+                href="https://tiktok.com"
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="TikTok"
+                className={styles.socialLink}
               >
                 TK
               </a>
-              <a href="#contact" className={styles.socialLink} aria-label="X">
+              <a
+                href="https://x.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="X"
+                className={styles.socialLink}
+              >
                 X
               </a>
               <a
-                href="#contact"
-                className={styles.socialLink}
+                href="https://facebook.com"
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="Facebook"
+                className={styles.socialLink}
               >
                 FB
               </a>
             </div>
           </div>
 
+          {/* Shop Column / Mobile Accordion */}
           <div className={styles.col}>
-            <h3>Shop</h3>
-            <ul>
-              <li>
-                <Link href="/shop">All Pieces</Link>
-              </li>
-              <li>
-                <Link href="/shop?category=men">Men</Link>
-              </li>
-              <li>
-                <Link href="/shop?category=women">Women</Link>
-              </li>
-              <li>
-                <Link href="/shop?category=children">Children</Link>
-              </li>
-            </ul>
+            <button
+              type="button"
+              className={styles.colHeader}
+              aria-expanded={openSection === "shop"}
+              onClick={() => toggleSection("shop")}
+            >
+              <span>Shop</span>
+              <span className={styles.chevron} aria-hidden="true">
+                {openSection === "shop" ? "−" : "+"}
+              </span>
+            </button>
+            <div
+              className={`${styles.colLinks} ${
+                openSection === "shop" ? styles.colLinksOpen : ""
+              }`}
+            >
+              <Link href="/shop">All Pieces</Link>
+              <Link href="/shop?category=men">Men&apos;s Tailoring</Link>
+              <Link href="/shop?category=women">Women&apos;s Couture</Link>
+              <Link href="/shop?category=children">Children&apos;s Wear</Link>
+              <Link href="/shop?saved=1">Saved Wishlist</Link>
+            </div>
           </div>
 
+          {/* House Column / Mobile Accordion */}
           <div className={styles.col}>
-            <h3>House</h3>
-            <ul>
-              <li>
-                <Link href="/#about">Our Story</Link>
-              </li>
-              <li>
-                <Link href="/#gallery">Lookbook Gallery</Link>
-              </li>
-              <li>
-                <Link href="/#contact">Contact Atelier</Link>
-              </li>
-              <li>
-                <Link href="/cart">Shopping Bag</Link>
-              </li>
-              <li>
-                <Link href="/admin">Admin Studio</Link>
-              </li>
-            </ul>
+            <button
+              type="button"
+              className={styles.colHeader}
+              aria-expanded={openSection === "house"}
+              onClick={() => toggleSection("house")}
+            >
+              <span>House</span>
+              <span className={styles.chevron} aria-hidden="true">
+                {openSection === "house" ? "−" : "+"}
+              </span>
+            </button>
+            <div
+              className={`${styles.colLinks} ${
+                openSection === "house" ? styles.colLinksOpen : ""
+              }`}
+            >
+              <Link href="/#about">Our Story</Link>
+              <Link href="/#gallery">The Gallery</Link>
+              <Link href="/#contact">Contact Atelier</Link>
+              <Link href="/cart">Shopping Bag</Link>
+              <Link href="/admin">Admin Studio</Link>
+            </div>
           </div>
 
+          {/* Contact Us Column / Mobile Accordion */}
           <div className={styles.col}>
-            <h3>Private List</h3>
-            <p className={styles.brandCopy}>
-              Receive early access to seasonal drops and 10% off your first
-              order with code <strong>ZINORA10</strong>.
-            </p>
-            <form onSubmit={handleSubscribe} className={styles.newsletterForm}>
-              <label htmlFor="footer-email" className="sr-only">
-                Email address
-              </label>
-              <input
-                id="footer-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Your email address"
-                className={styles.newsletterInput}
-              />
-              <button type="submit" className={styles.newsletterBtn}>
-                Join
-              </button>
-            </form>
+            <button
+              type="button"
+              className={styles.colHeader}
+              aria-expanded={openSection === "contact"}
+              onClick={() => toggleSection("contact")}
+            >
+              <span>Contact Us</span>
+              <span className={styles.chevron} aria-hidden="true">
+                {openSection === "contact" ? "−" : "+"}
+              </span>
+            </button>
+            <div
+              className={`${styles.colLinks} ${
+                openSection === "contact" ? styles.colLinksOpen : ""
+              }`}
+            >
+              <a href="mailto:hello@zinorafits.com">hello@zinorafits.com</a>
+              <span className={styles.staticLine}>
+                Victoria Island, Lagos, Nigeria
+              </span>
+              <a href="tel:+234800946672">+234 800 ZINORA</a>
+              <span className={styles.staticLine}>
+                Mon &ndash; Sat: 9AM &ndash; 6PM WAT
+              </span>
+            </div>
           </div>
         </div>
 
         <div className={styles.bottom}>
-          <span>
-            © {new Date().getFullYear()} Zinora Fits. All rights reserved.
-            Crafted with African pride in Lagos, Nigeria.
+          <span>&copy; 2026 Zinora Fits. Crafted Heritage, Designed for Today.</span>
+          <span className={styles.shippingNote}>
+            Worldwide Express &bull; Nigeria &bull; United Kingdom &bull; USA
           </span>
-          <span>NGN ₦ · USD $ · GBP £</span>
         </div>
       </div>
     </footer>

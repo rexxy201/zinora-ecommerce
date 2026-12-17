@@ -13,7 +13,7 @@ interface AdminClientProps {
   initialMedia: MediaAsset[];
 }
 
-type AdminTab = "collections" | "products" | "gallery" | "media";
+type AdminTab = "hero" | "collections" | "products" | "gallery" | "media";
 
 export default function AdminClient({
   initialContent,
@@ -21,7 +21,7 @@ export default function AdminClient({
 }: AdminClientProps) {
   const { showToast, format } = useStore();
   const [content, setContent] = useState<StoreContent>(initialContent);
-  const [tab, setTab] = useState<AdminTab>("collections");
+  const [tab, setTab] = useState<AdminTab>("hero");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -104,6 +104,24 @@ export default function AdminClient({
     if (!file) return;
     const url = await uploadFile(file);
     if (url) onUploaded(url);
+  };
+
+  const updateHeroSlide = (
+    id: string,
+    patch: Partial<StoreContent["heroSlides"][number]>,
+    autoSave = false
+  ) => {
+    const next: StoreContent = {
+      ...content,
+      heroSlides: content.heroSlides.map((slide) =>
+        slide.id === id ? { ...slide, ...patch } : slide
+      ),
+    };
+    setContent(next);
+    setDirty(true);
+    if (autoSave) {
+      persistContent(next, `Updated hero ${id}`);
+    }
   };
 
   const updateCollection = (
@@ -285,7 +303,7 @@ export default function AdminClient({
       <div className="container">
         <div className={styles.topBar}>
           <div>
-            <div className="gold-line-left" />
+            <div className="accent-line-left" />
             <h1>Zinora Admin Studio</h1>
             <p>
               Upload and replace any collection cover, product photo, atelier
@@ -337,6 +355,17 @@ export default function AdminClient({
           <button
             type="button"
             role="tab"
+            aria-selected={tab === "hero"}
+            onClick={() => setTab("hero")}
+            className={`${styles.tab} ${
+              tab === "hero" ? styles.tabActive : ""
+            }`}
+          >
+            Hero Slider ({content.heroSlides.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tab === "collections"}
             onClick={() => setTab("collections")}
             className={`${styles.tab} ${
@@ -379,6 +408,184 @@ export default function AdminClient({
             Media Library ({mediaAssets.length})
           </button>
         </div>
+
+        {/* TAB 0: HERO SLIDER (3 SLIDES) */}
+        {tab === "hero" && (
+          <>
+            <h2 className={styles.sectionTitle}>
+              Editorial Hero Slider (3 Auto-Playing Picture Slides)
+            </h2>
+            <div className={styles.cardGrid}>
+              {content.heroSlides.map((slide, idx) => (
+                <div key={slide.id} className={styles.card}>
+                  <div className={styles.cardMedia}>
+                    <Image
+                      src={slide.image}
+                      alt={`${slide.titleMain} ${slide.titleAccent}`}
+                      fill
+                      sizes="380px"
+                      style={{ objectFit: "cover", objectPosition: "center 22%" }}
+                    />
+                  </div>
+                  <div className={styles.cardBody}>
+                    <div
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        letterSpacing: "0.16em",
+                        textTransform: "uppercase",
+                        color: "var(--accent)",
+                      }}
+                    >
+                      Slide 0{idx + 1}
+                    </div>
+
+                    <div className={styles.uploadRow}>
+                      <label className={styles.uploadBtn}>
+                        Replace Slide Photo
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/avif"
+                          onChange={(e) =>
+                            handleFileChange(e, (url) =>
+                              updateHeroSlide(slide.id, { image: url }, true)
+                            )
+                          }
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className={styles.secondaryBtn}
+                        onClick={() =>
+                          setPickerCallback(() => (url: string) => {
+                            updateHeroSlide(slide.id, { image: url }, true);
+                          })
+                        }
+                      >
+                        From Library
+                      </button>
+                    </div>
+
+                    <div className={styles.field}>
+                      <label>Eyebrow</label>
+                      <input
+                        type="text"
+                        value={slide.eyebrow}
+                        onChange={(e) =>
+                          updateHeroSlide(slide.id, { eyebrow: e.target.value })
+                        }
+                      />
+                    </div>
+
+                    <div className={styles.formRow}>
+                      <div className={styles.field}>
+                        <label>Headline Main</label>
+                        <input
+                          type="text"
+                          value={slide.titleMain}
+                          onChange={(e) =>
+                            updateHeroSlide(slide.id, {
+                              titleMain: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label>Headline Accent</label>
+                        <input
+                          type="text"
+                          value={slide.titleAccent}
+                          onChange={(e) =>
+                            updateHeroSlide(slide.id, {
+                              titleAccent: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <div className={styles.field}>
+                      <label>Tagline</label>
+                      <input
+                        type="text"
+                        value={slide.tagline}
+                        onChange={(e) =>
+                          updateHeroSlide(slide.id, { tagline: e.target.value })
+                        }
+                      />
+                    </div>
+
+                    <div className={styles.field}>
+                      <label>Description</label>
+                      <textarea
+                        value={slide.description}
+                        onChange={(e) =>
+                          updateHeroSlide(slide.id, {
+                            description: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+
+                    <div className={styles.formRow}>
+                      <div className={styles.field}>
+                        <label>Primary CTA Label</label>
+                        <input
+                          type="text"
+                          value={slide.primaryCtaLabel}
+                          onChange={(e) =>
+                            updateHeroSlide(slide.id, {
+                              primaryCtaLabel: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label>Primary CTA Link</label>
+                        <input
+                          type="text"
+                          value={slide.primaryCtaHref}
+                          onChange={(e) =>
+                            updateHeroSlide(slide.id, {
+                              primaryCtaHref: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <div className={styles.formRow}>
+                      <div className={styles.field}>
+                        <label>Secondary CTA Label</label>
+                        <input
+                          type="text"
+                          value={slide.secondaryCtaLabel}
+                          onChange={(e) =>
+                            updateHeroSlide(slide.id, {
+                              secondaryCtaLabel: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label>Secondary CTA Link</label>
+                        <input
+                          type="text"
+                          value={slide.secondaryCtaHref}
+                          onChange={(e) =>
+                            updateHeroSlide(slide.id, {
+                              secondaryCtaHref: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
 
         {/* TAB 1: COLLECTIONS & STORY */}
         {tab === "collections" && (
@@ -757,7 +964,7 @@ export default function AdminClient({
                       </div>
                     </div>
 
-                    <div style={{ fontSize: 12, color: "var(--gray)" }}>
+                    <div style={{ fontSize: 12, color: "var(--muted)" }}>
                       Live display: <strong>{format(product.priceNGN)}</strong>
                     </div>
 
@@ -833,7 +1040,7 @@ export default function AdminClient({
                         alignItems: "center",
                         marginTop: "auto",
                         paddingTop: 8,
-                        borderTop: "1px solid var(--gray-light)",
+                        borderTop: "1px solid var(--border)",
                       }}
                     >
                       <Link
@@ -841,7 +1048,7 @@ export default function AdminClient({
                         style={{
                           fontSize: 12,
                           textDecoration: "underline",
-                          color: "var(--charcoal)",
+                          color: "var(--ink)",
                         }}
                       >
                         View Page →

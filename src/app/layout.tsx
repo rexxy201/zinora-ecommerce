@@ -1,28 +1,29 @@
 import type { Metadata, Viewport } from "next";
-import { Playfair_Display, Inter } from "next/font/google";
+import { Marcellus, Jost } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/context/StoreContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import MiniCart from "@/components/MiniCart";
 import MobileBottomNav from "@/components/MobileBottomNav";
+import QuickAddSheet from "@/components/QuickAddSheet";
 import PwaManager from "@/components/PwaManager";
 import Toast from "@/components/Toast";
 
-const playfair = Playfair_Display({
+const marcellus = Marcellus({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400",
 });
 
-const inter = Inter({
+const jost = Jost({
   variable: "--font-sans",
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
 });
 
 export const viewport: Viewport = {
-  themeColor: "#1a0a00",
+  themeColor: "#6d28d9",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "Zinora Fits",
   },
   icons: {
@@ -58,13 +59,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
+    <html lang="en" className={`${marcellus.variable} ${jost.variable}`}>
       <body>
         <StoreProvider>
           <Navbar />
           <main>{children}</main>
           <Footer />
           <MobileBottomNav />
+          <QuickAddSheet />
           <MiniCart />
           <PwaManager />
           <Toast />
