@@ -7,15 +7,32 @@ import styles from "./NewsletterSection.module.css";
 export default function NewsletterSection() {
   const { showToast } = useStore();
   const [email, setEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [joined, setJoined] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim();
     if (!trimmed) return;
-    setJoined(true);
-    setEmail("");
-    showToast("Welcome to the Zinora Private List — use code ZINORA10");
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmed, source: "Private List Banner" }),
+      });
+      if (!res.ok) {
+        showToast("Please enter a valid email address");
+        return;
+      }
+      setJoined(true);
+      setEmail("");
+      showToast("Welcome to the Zinora Private List — use code ZINORA10");
+    } catch {
+      showToast("Unable to subscribe right now. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -44,15 +61,19 @@ export default function NewsletterSection() {
               onChange={(e) => setEmail(e.target.value)}
               className={styles.input}
             />
-            <button type="submit" className={`btn btn-primary ${styles.submit}`}>
-              {joined ? "Subscribed" : "Subscribe"}
+            <button
+              type="submit"
+              disabled={submitting}
+              className={`btn btn-primary ${styles.submit}`}
+            >
+              {submitting ? "Joining..." : joined ? "Subscribed" : "Subscribe"}
             </button>
           </form>
 
           {joined && (
             <p className={styles.confirmation}>
-              Thank you — code <strong>ZINORA10</strong> is active for your first
-              Zinora order.
+              Thank you — code <strong>ZINORA10</strong> is active for your
+              first Zinora order.
             </p>
           )}
         </div>

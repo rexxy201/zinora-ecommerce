@@ -20,6 +20,8 @@ export interface Product {
   sizes: string[];
   badge?: "New" | "Bestseller" | "Limited";
   featured?: boolean;
+  stockCount?: number;
+  inStock?: boolean;
   description: string;
   fabricAndCare: string;
   deliveryInfo: string;

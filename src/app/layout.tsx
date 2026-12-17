@@ -2,13 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Marcellus, Jost } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/context/StoreContext";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import MiniCart from "@/components/MiniCart";
-import MobileBottomNav from "@/components/MobileBottomNav";
-import QuickAddSheet from "@/components/QuickAddSheet";
-import PwaManager from "@/components/PwaManager";
-import Toast from "@/components/Toast";
+import StorefrontShell from "@/components/StorefrontShell";
 
 const marcellus = Marcellus({
   variable: "--font-display",
@@ -62,14 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${marcellus.variable} ${jost.variable}`}>
       <body>
         <StoreProvider>
-          <Navbar />
-          <main>{children}</main>
-          <Footer />
-          <MobileBottomNav />
-          <QuickAddSheet />
-          <MiniCart />
-          <PwaManager />
-          <Toast />
+          <StorefrontShell>{children}</StorefrontShell>
         </StoreProvider>
       </body>
     </html>

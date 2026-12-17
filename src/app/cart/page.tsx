@@ -4,16 +4,26 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useStore } from "@/context/StoreContext";
-import {
-  FLAT_SHIPPING_NGN,
-  FREE_SHIPPING_THRESHOLD_NGN,
-} from "@/lib/currency";
 import styles from "./cart.module.css";
+
+interface AppliedPromo {
+  code: string;
+  discountPercent: number;
+}
+
+interface ConfirmedOrder {
+  id: string;
+  customerName: string;
+  email: string;
+  totalNGN: number;
+}
 
 export default function CartPage() {
   const {
     cart,
+    currency,
     subtotalNGN,
+    storeSettings,
     updateQuantity,
     removeFromCart,
     clearCart,
@@ -22,29 +32,119 @@ export default function CartPage() {
   } = useStore();
 
   const [promoInput, setPromoInput] = useState("");
-  const [discountRate, setDiscountRate] = useState(0);
-  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
+  const [promoChecking, setPromoChecking] = useState(false);
 
+  const [customerName, setCustomerName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [city, setCity] = useState("");
+  const [country, setCountry] = useState("NG");
+  const [address, setAddress] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrder | null>(
+    null
+  );
+
+  const discountRate = appliedPromo ? appliedPromo.discountPercent / 100 : 0;
   const discountNGN = Math.round(subtotalNGN * discountRate);
   const shippingNGN =
-    subtotalNGN === 0 || subtotalNGN >= FREE_SHIPPING_THRESHOLD_NGN
+    subtotalNGN === 0 ||
+    subtotalNGN >= storeSettings.freeShippingThresholdNGN
       ? 0
-      : FLAT_SHIPPING_NGN;
-  const totalNGN = subtotalNGN - discountNGN + shippingNGN;
+      : storeSettings.flatShippingNGN;
+  const totalNGN = Math.max(0, subtotalNGN - discountNGN + shippingNGN);
 
-  const handleApplyPromo = (e: React.FormEvent) => {
+  const handleApplyPromo = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (promoInput.trim().toUpperCase() === "ZINORA10") {
-      setDiscountRate(0.1);
-      showToast("Promo code ZINORA10 applied (10% off)");
-    } else {
-      showToast("Try code ZINORA10 for 10% off your first order");
+    const raw = promoInput.trim();
+    if (!raw) return;
+    setPromoChecking(true);
+    try {
+      const res = await fetch("/api/promo/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: raw }),
+      });
+      const data = (await res.json()) as {
+        valid?: boolean;
+        code?: string;
+        discountPercent?: number;
+        error?: string;
+      };
+      if (!res.ok || !data.valid || !data.code || !data.discountPercent) {
+        setAppliedPromo(null);
+        showToast(data.error || "Promo code not valid (try ZINORA10)");
+        return;
+      }
+      setAppliedPromo({
+        code: data.code,
+        discountPercent: data.discountPercent,
+      });
+      showToast(
+        `Promo ${data.code} applied (${data.discountPercent}% off)`
+      );
+    } catch {
+      showToast("Unable to verify promo code right now.");
+    } finally {
+      setPromoChecking(false);
     }
   };
 
-  const handleCheckout = () => {
-    setOrderPlaced(true);
-    clearCart();
+  const handleCheckout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCheckoutError(null);
+    if (cart.length === 0) return;
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName,
+          email,
+          phone,
+          city,
+          country,
+          address,
+          notes,
+          currency,
+          promoCode: appliedPromo?.code,
+          items: cart.map((item) => ({
+            slug: item.slug,
+            name: item.name,
+            image: item.image,
+            color: item.color,
+            size: item.size,
+            quantity: item.quantity,
+            priceNGN: item.priceNGN,
+          })),
+        }),
+      });
+
+      const data = (await res.json()) as {
+        order?: ConfirmedOrder;
+        error?: string;
+      };
+
+      if (!res.ok || !data.order) {
+        setCheckoutError(
+          data.error || "Please complete all required delivery details."
+        );
+        return;
+      }
+
+      setConfirmedOrder(data.order);
+      clearCart();
+      showToast(`Order ${data.order.id} recorded with our Lagos atelier`);
+    } catch {
+      setCheckoutError("Network error recording your order. Please retry.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -55,13 +155,16 @@ export default function CartPage() {
           <h1>Your Shopping Bag</h1>
         </div>
 
-        {orderPlaced ? (
+        {confirmedOrder ? (
           <div className={styles.confirmed} role="status">
+            <span className={styles.orderTag}>{confirmedOrder.id}</span>
             <h2>Thank You for Your Order</h2>
             <p>
-              Your demo order has been recorded. When you connect Paystack,
-              Flutterwave, or Stripe, this button will launch your live payment
-              session.
+              Thank you, <strong>{confirmedOrder.customerName}</strong>. Your
+              order for <strong>{format(confirmedOrder.totalNGN)}</strong> has
+              been saved to the Zinora Atelier Dashboard and sent for tailoring
+              &amp; dispatch confirmation to{" "}
+              <strong>{confirmedOrder.email}</strong>.
             </p>
             <Link href="/shop" className="btn btn-primary">
               Continue Shopping
@@ -108,7 +211,13 @@ export default function CartPage() {
                       </div>
                     </div>
                     <div className={styles.rowControls}>
-                      <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: "16px",
+                          alignItems: "center",
+                        }}
+                      >
                         <div className={styles.qtyBox}>
                           <button
                             type="button"
@@ -151,14 +260,17 @@ export default function CartPage() {
                 <span>Subtotal</span>
                 <span>{format(subtotalNGN)}</span>
               </div>
-              {discountNGN > 0 && (
+              {discountNGN > 0 && appliedPromo && (
                 <div className={styles.summaryRow}>
-                  <span>Promo (ZINORA10)</span>
+                  <span>
+                    Promo ({appliedPromo.code} · {appliedPromo.discountPercent}
+                    %)
+                  </span>
                   <span>−{format(discountNGN)}</span>
                 </div>
               )}
               <div className={styles.summaryRow}>
-                <span>Lagos Express Delivery</span>
+                <span>Express Delivery</span>
                 <span>{shippingNGN === 0 ? "Free" : format(shippingNGN)}</span>
               </div>
               <div className={styles.summaryTotal}>
@@ -175,32 +287,112 @@ export default function CartPage() {
                   type="text"
                   value={promoInput}
                   onChange={(e) => setPromoInput(e.target.value)}
-                  placeholder="Promo code (try ZINORA10)"
+                  placeholder="Promo code (e.g. ZINORA10)"
                   className={styles.promoInput}
                 />
-                <button type="submit" className={styles.promoBtn}>
-                  Apply
+                <button
+                  type="submit"
+                  disabled={promoChecking}
+                  className={styles.promoBtn}
+                >
+                  {promoChecking ? "..." : "Apply"}
                 </button>
               </form>
-              {discountRate > 0 && (
+              {appliedPromo && (
                 <span className={styles.promoApplied}>
-                  10% discount applied
+                  {appliedPromo.code} applied ({appliedPromo.discountPercent}%
+                  off)
                 </span>
               )}
 
-              <button
-                id="checkout-button"
-                type="button"
-                onClick={handleCheckout}
-                className="btn btn-primary"
-                style={{ width: "100%", marginTop: "6px" }}
-              >
-                Proceed to Checkout
-              </button>
+              {/* Client & Delivery Details */}
+              <form onSubmit={handleCheckout} className={styles.checkoutForm}>
+                <div className={styles.checkoutHeading}>
+                  Client &amp; Delivery Details
+                </div>
+                <input
+                  type="text"
+                  required
+                  placeholder="Full Name *"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  className={styles.checkoutInput}
+                />
+                <div className={styles.checkoutRow}>
+                  <input
+                    type="email"
+                    required
+                    placeholder="Email Address *"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={styles.checkoutInput}
+                  />
+                  <input
+                    type="tel"
+                    required
+                    placeholder="Phone / WhatsApp *"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className={styles.checkoutInput}
+                  />
+                </div>
+                <div className={styles.checkoutRow}>
+                  <input
+                    type="text"
+                    required
+                    placeholder="City / State *"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className={styles.checkoutInput}
+                  />
+                  <select
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    aria-label="Destination country"
+                    className={styles.checkoutInput}
+                  >
+                    <option value="NG">Nigeria</option>
+                    <option value="GB">United Kingdom</option>
+                    <option value="JE">UK Territory (Jersey/Crown)</option>
+                    <option value="US">United States</option>
+                    <option value="OTHER">International</option>
+                  </select>
+                </div>
+                <input
+                  type="text"
+                  required
+                  placeholder="Street Delivery Address *"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className={styles.checkoutInput}
+                />
+                <textarea
+                  rows={2}
+                  placeholder="Tailoring or fit notes (optional)"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className={styles.checkoutInput}
+                />
+
+                {checkoutError && (
+                  <p className={styles.checkoutError}>{checkoutError}</p>
+                )}
+
+                <button
+                  id="checkout-button"
+                  type="submit"
+                  disabled={submitting}
+                  className="btn btn-primary"
+                  style={{ width: "100%", marginTop: "4px" }}
+                >
+                  {submitting ? "Recording Order..." : "Place Order"}
+                </button>
+              </form>
+
               <p className={styles.paymentNote}>
-                Ready for Paystack, Flutterwave, and Stripe checkout
-                integration. Free Lagos delivery on orders over{" "}
-                {format(FREE_SHIPPING_THRESHOLD_NGN)}.
+                Free Lagos delivery on orders over{" "}
+                {format(storeSettings.freeShippingThresholdNGN)}. Live orders
+                sync directly with the Zinora Admin Dashboard.
               </p>
             </aside>
           </div>

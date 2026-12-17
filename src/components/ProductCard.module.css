@@ -54,6 +54,12 @@
   z-index: 2;
 }
 
+.badgeOut {
+  background: var(--ink);
+  color: var(--white);
+  border-color: var(--ink);
+}
+
 .wishBtn {
   position: absolute;
   top: 10px;
@@ -151,7 +157,14 @@
   transition: var(--transition);
 }
 
-.mobileTapAdd:active {
+.mobileTapAdd:disabled {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.mobileTapAdd:active:not(:disabled) {
   background: var(--accent);
   color: var(--white);
 }

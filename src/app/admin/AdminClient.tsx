@@ -3,55 +3,140 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import type { MediaAsset, StoreContent } from "@/lib/content-store";
+import { useRouter } from "next/navigation";
 import type { Category, Product } from "@/data/products";
+import { CURRENCY_LIST } from "@/lib/currency";
+import type { MediaAsset, StoreContent } from "@/lib/content-store";
+import type {
+  AdminOpsData,
+  InquiryStatus,
+  OrderStatus,
+  StoreSettings,
+} from "@/lib/ops-store";
 import { useStore } from "@/context/StoreContext";
+import OverviewSection from "./components/OverviewSection";
+import OrdersSection from "./components/OrdersSection";
+import CatalogSection from "./components/CatalogSection";
+import {
+  CollectionsStoryEditor,
+  HeroSliderEditor,
+  LookbookEditor,
+  MediaLibrarySection,
+} from "./components/CmsSections";
+import {
+  InboxSection,
+  SettingsSection,
+} from "./components/InboxSettingsSections";
 import styles from "./admin.module.css";
+
+export type AdminSectionTab =
+  | "overview"
+  | "orders"
+  | "hero"
+  | "products"
+  | "collections"
+  | "gallery"
+  | "inbox"
+  | "settings"
+  | "media";
 
 interface AdminClientProps {
   initialContent: StoreContent;
   initialMedia: MediaAsset[];
+  initialOps: AdminOpsData;
 }
 
-type AdminTab = "hero" | "collections" | "products" | "gallery" | "media";
+const SECTION_TITLES: Record<
+  AdminSectionTab,
+  { title: string; subtitle: string }
+> = {
+  overview: {
+    title: "Overview & Telemetry",
+    subtitle: "Lagos Atelier Revenue, Geo-Currency Split & Order Pipeline",
+  },
+  orders: {
+    title: "Orders & Tailoring",
+    subtitle: "Track Customer Checkout Submissions & Fulfillment Stages",
+  },
+  hero: {
+    title: "Hero Slider (3)",
+    subtitle: "Customize Auto-Playing Homepage Pictures, Headlines & CTAs",
+  },
+  products: {
+    title: "Creations Catalog",
+    subtitle: "Manage Products, Pricing, Stock Counts, Sizes & Galleries",
+  },
+  collections: {
+    title: "Collections & Story",
+    subtitle: "Department Covers & Atelier Editorial Biography",
+  },
+  gallery: {
+    title: "Lookbook Gallery",
+    subtitle: "Editorial Looks & Interactive Lightbox Archive",
+  },
+  inbox: {
+    title: "Inbox & Private List",
+    subtitle: "Client Tailoring Inquiries & Newsletter Subscribers",
+  },
+  settings: {
+    title: "Store Settings",
+    subtitle: "Exchange Rates, Shipping Rules & Active Promo Codes",
+  },
+  media: {
+    title: "Media Library",
+    subtitle: "Shared Uploaded Creations & Studio Editorial Assets",
+  },
+};
 
 export default function AdminClient({
   initialContent,
   initialMedia,
+  initialOps,
 }: AdminClientProps) {
-  const { showToast, format } = useStore();
+  const router = useRouter();
+  const {
+    currency,
+    setCurrency,
+    format,
+    showToast,
+    refreshStoreSettings,
+  } = useStore();
+
+  const [tab, setTab] = useState<AdminSectionTab>("overview");
   const [content, setContent] = useState<StoreContent>(initialContent);
-  const [tab, setTab] = useState<AdminTab>("hero");
+  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>(initialMedia);
+  const [ops, setOps] = useState<AdminOpsData>(initialOps);
+
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>(initialMedia);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [pickerCallback, setPickerCallback] = useState<
     ((url: string) => void) | null
   >(null);
 
-  // New creation form state
-  const [showNewProduct, setShowNewProduct] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newCategory, setNewCategory] = useState<Category>("women");
-  const [newSubtitle, setNewSubtitle] = useState("");
-  const [newPriceNGN, setNewPriceNGN] = useState("95000");
-  const [newImage, setNewImage] = useState("/images/women-dress.jpg");
-  const [newDescription, setNewDescription] = useState("");
+  const pendingOrdersCount = ops.orders.filter(
+    (o) => o.status === "Pending" || o.status === "Tailoring"
+  ).length;
+  const newInboxCount = ops.inquiries.filter((i) => i.status === "New").length;
 
-  const loadMedia = async () => {
-    try {
-      const res = await fetch("/api/admin/media");
-      if (res.ok) {
-        const data = (await res.json()) as { assets: MediaAsset[] };
-        setMediaAssets(data.assets);
-      }
-    } catch {
-      // ignore
-    }
+  const cycleCurrency = () => {
+    const idx = CURRENCY_LIST.findIndex((c) => c.code === currency);
+    const next = CURRENCY_LIST[(idx + 1) % CURRENCY_LIST.length];
+    setCurrency(next.code);
   };
 
-  const persistContent = async (next: StoreContent, successMessage?: string) => {
+  const handleLockOut = async () => {
+    await fetch("/api/admin/auth", { method: "DELETE" }).catch(() => {});
+    showToast("Admin Studio locked");
+    router.replace("/admin/login");
+    router.refresh();
+  };
+
+  const persistContent = async (
+    next: StoreContent,
+    successMessage?: string
+  ) => {
     setSaving(true);
     try {
       const res = await fetch("/api/admin/content", {
@@ -59,13 +144,18 @@ export default function AdminClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(next),
       });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
       if (!res.ok) throw new Error("Save failed");
       const saved = (await res.json()) as StoreContent;
       setContent(saved);
       setDirty(false);
-      showToast(successMessage || "Changes published to live storefront");
+      showToast(successMessage || "All storefront changes published live");
+      router.refresh();
     } catch {
-      showToast("Could not save changes. Please try again.");
+      showToast("Error saving storefront changes — please retry");
     } finally {
       setSaving(false);
     }
@@ -74,36 +164,40 @@ export default function AdminClient({
   const uploadFile = async (file: File): Promise<string | null> => {
     setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
+      const fd = new FormData();
+      fd.append("file", file);
       const res = await fetch("/api/admin/upload", {
         method: "POST",
-        body: formData,
+        body: fd,
       });
-      const data = (await res.json()) as { url?: string; error?: string };
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return null;
+      }
+      const data = (await res.json()) as {
+        url?: string;
+        fileName?: string;
+        error?: string;
+      };
       if (!res.ok || !data.url) {
         showToast(data.error || "Upload failed");
         return null;
       }
-      await loadMedia();
+      setMediaAssets((prev) => [
+        {
+          url: data.url!,
+          name: data.fileName || file.name,
+          source: "uploaded",
+        },
+        ...prev,
+      ]);
       return data.url;
     } catch {
-      showToast("Image upload failed");
+      showToast("Upload failed — check connection");
       return null;
     } finally {
       setUploading(false);
     }
-  };
-
-  const handleFileChange = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-    onUploaded: (url: string) => void
-  ) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    const url = await uploadFile(file);
-    if (url) onUploaded(url);
   };
 
   const updateHeroSlide = (
@@ -120,7 +214,7 @@ export default function AdminClient({
     setContent(next);
     setDirty(true);
     if (autoSave) {
-      persistContent(next, `Updated hero ${id}`);
+      persistContent(next, `Updated ${id}`);
     }
   };
 
@@ -153,7 +247,7 @@ export default function AdminClient({
     setContent(next);
     setDirty(true);
     if (autoSave) {
-      persistContent(next, "Updated Atelier story image");
+      persistContent(next, "Updated Atelier story");
     }
   };
 
@@ -171,66 +265,27 @@ export default function AdminClient({
     setContent(next);
     setDirty(true);
     if (autoSave) {
-      persistContent(next, "Updated product imagery");
+      persistContent(next, "Updated product");
     }
   };
 
   const deleteProduct = (slug: string, name: string) => {
+    if (!window.confirm(`Remove "${name}" from Zinora catalog?`)) return;
     const next: StoreContent = {
       ...content,
       products: content.products.filter((p) => p.slug !== slug),
     };
-    persistContent(next, `Removed ${name} from catalog`);
+    setContent(next);
+    persistContent(next, `Removed ${name}`);
   };
 
-  const handleCreateProduct = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newName.trim()) return;
-    const slugBase = newName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
-    const slug = content.products.some((p) => p.slug === slugBase)
-      ? `${slugBase}-${Date.now().toString().slice(-4)}`
-      : slugBase;
-
-    const price = Math.max(1000, Number(newPriceNGN) || 85000);
-    const created: Product = {
-      slug,
-      sku: `ZNR-${newCategory[0].toUpperCase()}-${String(
-        content.products.length + 1
-      ).padStart(3, "0")}`,
-      name: newName.trim(),
-      category: newCategory,
-      subtitle: newSubtitle.trim() || "Handcrafted in Lagos",
-      priceNGN: price,
-      image: newImage,
-      gallery: [newImage],
-      colors: [{ name: "Signature Edition", hex: "#3b2316" }],
-      sizes:
-        newCategory === "children"
-          ? ["2-3Y", "4-5Y", "6-7Y", "8-9Y", "10-12Y"]
-          : ["S", "M", "L", "XL"],
-      badge: "New",
-      featured: true,
-      description:
-        newDescription.trim() ||
-        "Crafted in our Lagos atelier with premium textiles and meticulous heritage tailoring.",
-      fabricAndCare:
-        "Premium breathable luxury fabric. Dry clean recommended.",
-      deliveryInfo:
-        "Lagos same-day & next-day delivery. Nationwide & worldwide DHL Express available.",
-    };
-
+  const handleCreateProduct = async (created: Product) => {
     const next: StoreContent = {
       ...content,
       products: [created, ...content.products],
     };
-    await persistContent(next, `Published "${created.name}" to storefront`);
-    setNewName("");
-    setNewSubtitle("");
-    setNewDescription("");
-    setShowNewProduct(false);
+    setContent(next);
+    await persistContent(next, `Added "${created.name}" to catalog`);
   };
 
   const updateGalleryItem = (
@@ -247,7 +302,7 @@ export default function AdminClient({
     setContent(next);
     setDirty(true);
     if (autoSave) {
-      persistContent(next, "Updated Lookbook Gallery image");
+      persistContent(next, "Updated lookbook photo");
     }
   };
 
@@ -259,13 +314,14 @@ export default function AdminClient({
           id: `gallery-${Date.now()}`,
           src: url,
           title: "New Zinora Look",
-          caption: "Lagos Atelier Lookbook",
+          caption: "Handcrafted creation from the Zinora studio.",
           slug: content.products[0]?.slug || "eko-gold-senator-kaftan",
         },
         ...content.gallery,
       ],
     };
-    await persistContent(next, "Added new photo to Lookbook Gallery");
+    setContent(next);
+    await persistContent(next, "Added look to Lookbook Gallery");
   };
 
   const removeGalleryItem = (id: string) => {
@@ -273,13 +329,14 @@ export default function AdminClient({
       ...content,
       gallery: content.gallery.filter((g) => g.id !== id),
     };
-    persistContent(next, "Removed look from gallery");
+    setContent(next);
+    persistContent(next, "Removed gallery look");
   };
 
-  const handleReset = async () => {
+  const handleResetCms = async () => {
     if (
       !window.confirm(
-        "Reset all collections, products, and gallery images back to the default Zinora catalog?"
+        "Reset Hero Slider, Collections, Products, and Gallery back to Zinora defaults?"
       )
     ) {
       return;
@@ -287,977 +344,715 @@ export default function AdminClient({
     setSaving(true);
     try {
       const res = await fetch("/api/admin/content", { method: "DELETE" });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
       if (res.ok) {
         const defaults = (await res.json()) as StoreContent;
         setContent(defaults);
         setDirty(false);
-        showToast("Restored default Zinora catalog & images");
+        showToast("Restored default Zinora storefront content");
+        router.refresh();
       }
     } finally {
       setSaving(false);
     }
   };
 
+  const handleUpdateOrderStatus = async (id: string, status: OrderStatus) => {
+    const res = await fetch("/api/admin/orders", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    });
+    if (res.status === 401) {
+      router.replace("/admin/login");
+      return;
+    }
+    if (!res.ok) {
+      showToast("Failed to update order status");
+      return;
+    }
+    setOps((prev) => ({
+      ...prev,
+      orders: prev.orders.map((o) => (o.id === id ? { ...o, status } : o)),
+    }));
+    showToast(`Order ${id} updated to ${status}`);
+  };
+
+  const handleDeleteOrder = async (id: string) => {
+    if (!window.confirm(`Delete order ${id} permanently?`)) return;
+    const res = await fetch(`/api/admin/orders?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.status === 401) {
+      router.replace("/admin/login");
+      return;
+    }
+    if (!res.ok) {
+      showToast("Failed to delete order");
+      return;
+    }
+    setOps((prev) => ({
+      ...prev,
+      orders: prev.orders.filter((o) => o.id !== id),
+    }));
+    showToast(`Order ${id} removed`);
+  };
+
+  const handleUpdateInquiryStatus = async (
+    id: string,
+    status: InquiryStatus
+  ) => {
+    const res = await fetch("/api/admin/inbox", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    });
+    if (res.status === 401) {
+      router.replace("/admin/login");
+      return;
+    }
+    if (!res.ok) {
+      showToast("Failed to update inquiry");
+      return;
+    }
+    setOps((prev) => ({
+      ...prev,
+      inquiries: prev.inquiries.map((i) =>
+        i.id === id ? { ...i, status } : i
+      ),
+    }));
+    showToast(`Inquiry marked as ${status}`);
+  };
+
+  const handleDeleteInboxItem = async (
+    kind: "inquiry" | "subscriber",
+    id: string
+  ) => {
+    const res = await fetch("/api/admin/inbox", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, id }),
+    });
+    if (res.status === 401) {
+      router.replace("/admin/login");
+      return;
+    }
+    if (!res.ok) {
+      showToast("Failed to remove item");
+      return;
+    }
+    setOps((prev) => ({
+      ...prev,
+      inquiries:
+        kind === "inquiry"
+          ? prev.inquiries.filter((i) => i.id !== id)
+          : prev.inquiries,
+      subscribers:
+        kind === "subscriber"
+          ? prev.subscribers.filter((s) => s.id !== id)
+          : prev.subscribers,
+    }));
+    showToast(
+      kind === "inquiry" ? "Inquiry deleted" : "Subscriber removed"
+    );
+  };
+
+  const handleSaveSettings = async (nextSettings: StoreSettings) => {
+    const res = await fetch("/api/admin/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(nextSettings),
+    });
+    if (res.status === 401) {
+      router.replace("/admin/login");
+      return;
+    }
+    if (!res.ok) {
+      showToast("Failed to save store settings");
+      return;
+    }
+    const data = (await res.json()) as { settings: StoreSettings };
+    setOps((prev) => ({ ...prev, settings: data.settings }));
+    await refreshStoreSettings();
+    showToast("Exchange rates, shipping & promo codes saved live");
+  };
+
+  const openPicker = (cb: (url: string) => void) => {
+    setPickerCallback(() => cb);
+  };
+
+  const activeMeta = SECTION_TITLES[tab];
+
+  const isMoreTabActive =
+    tab === "collections" ||
+    tab === "gallery" ||
+    tab === "inbox" ||
+    tab === "settings" ||
+    tab === "media";
+
   return (
-    <div className={styles.page}>
-      <div className="container">
-        <div className={styles.topBar}>
-          <div>
-            <div className="accent-line-left" />
-            <h1>Zinora Admin Studio</h1>
-            <p>
-              Upload and replace any collection cover, product photo, atelier
-              story image, or lookbook look. Changes publish live immediately.
-            </p>
+    <div className={styles.shell}>
+      {/* Desktop Sidebar */}
+      <aside className={styles.sidebar} aria-label="Admin Studio Sidebar">
+        <div>
+          <div className={styles.sidebarBrand}>
+            <div className={styles.brandIcon}>
+              <Image
+                src="/icons/icon-192.png"
+                alt="Zinora Monogram"
+                width={38}
+                height={38}
+              />
+            </div>
+            <div>
+              <div className={styles.brandTitle}>ZINORA</div>
+              <div className={styles.brandSub}>Admin Studio</div>
+            </div>
           </div>
-          <div className={styles.topActions}>
-            <span
-              className={`${styles.statusPill} ${
-                dirty ? styles.statusUnsaved : ""
+
+          <div className={styles.sidebarGroupLabel}>Operations</div>
+          <nav className={styles.sideNavList}>
+            <button
+              type="button"
+              onClick={() => setTab("overview")}
+              className={`${styles.sideBtn} ${
+                tab === "overview" ? styles.sideBtnActive : ""
               }`}
             >
-              {uploading
-                ? "Uploading image..."
-                : saving
-                  ? "Publishing..."
-                  : dirty
-                    ? "Unsaved text edits"
-                    : "All changes live"}
-            </span>
+              <span>Overview</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("orders")}
+              className={`${styles.sideBtn} ${
+                tab === "orders" ? styles.sideBtnActive : ""
+              }`}
+            >
+              <span>Orders</span>
+              {pendingOrdersCount > 0 && (
+                <span className={styles.sideCount}>{pendingOrdersCount}</span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("inbox")}
+              className={`${styles.sideBtn} ${
+                tab === "inbox" ? styles.sideBtnActive : ""
+              }`}
+            >
+              <span>Inbox &amp; List</span>
+              {newInboxCount > 0 && (
+                <span className={styles.sideCount}>{newInboxCount}</span>
+              )}
+            </button>
+          </nav>
+
+          <div className={styles.sidebarGroupLabel}>Storefront CMS</div>
+          <nav className={styles.sideNavList}>
+            <button
+              type="button"
+              onClick={() => setTab("hero")}
+              className={`${styles.sideBtn} ${
+                tab === "hero" ? styles.sideBtnActive : ""
+              }`}
+            >
+              <span>Hero Slider</span>
+              <span className={styles.sideCount}>
+                {content.heroSlides.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("products")}
+              className={`${styles.sideBtn} ${
+                tab === "products" ? styles.sideBtnActive : ""
+              }`}
+            >
+              <span>Creations</span>
+              <span className={styles.sideCount}>
+                {content.products.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("collections")}
+              className={`${styles.sideBtn} ${
+                tab === "collections" ? styles.sideBtnActive : ""
+              }`}
+            >
+              <span>Collections</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("gallery")}
+              className={`${styles.sideBtn} ${
+                tab === "gallery" ? styles.sideBtnActive : ""
+              }`}
+            >
+              <span>Lookbook</span>
+              <span className={styles.sideCount}>{content.gallery.length}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("media")}
+              className={`${styles.sideBtn} ${
+                tab === "media" ? styles.sideBtnActive : ""
+              }`}
+            >
+              <span>Media Library</span>
+              <span className={styles.sideCount}>{mediaAssets.length}</span>
+            </button>
+          </nav>
+
+          <div className={styles.sidebarGroupLabel}>Configuration</div>
+          <nav className={styles.sideNavList}>
+            <button
+              type="button"
+              onClick={() => setTab("settings")}
+              className={`${styles.sideBtn} ${
+                tab === "settings" ? styles.sideBtnActive : ""
+              }`}
+            >
+              <span>Store Settings</span>
+            </button>
+          </nav>
+        </div>
+
+        <div className={styles.sidebarFooter}>
+          <div
+            className={`${styles.statusPill} ${
+              dirty ? styles.statusUnsaved : ""
+            }`}
+          >
+            {uploading
+              ? "Uploading image..."
+              : saving
+                ? "Publishing..."
+                : dirty
+                  ? "Unsaved CMS edits"
+                  : "All changes live"}
+          </div>
+
+          <Link href="/" className={styles.sideLinkBtn}>
+            View Storefront
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleResetCms}
+            className={styles.sideLinkBtn}
+          >
+            Reset Catalog Defaults
+          </button>
+
+          <button
+            type="button"
+            onClick={handleLockOut}
+            className={styles.dangerBtn}
+            style={{ width: "100%" }}
+          >
+            Lock / Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Admin Workspace */}
+      <div className={styles.mainCol}>
+        <header className={styles.topbar}>
+          <div className={styles.topbarLeft}>
+            <div className={styles.mobileBrandThumb}>
+              <Image
+                src="/icons/icon-192.png"
+                alt="Zinora"
+                width={34}
+                height={34}
+              />
+            </div>
+            <div className={styles.topbarTitles}>
+              <h1>{activeMeta.title}</h1>
+              <span className={styles.topbarSub}>{activeMeta.subtitle}</span>
+            </div>
+          </div>
+
+          <div className={styles.topbarRight}>
+            <button
+              type="button"
+              onClick={cycleCurrency}
+              className={styles.currSwitch}
+              title="Cycle dashboard currency preview"
+            >
+              {currency}
+            </button>
+
             <button
               type="button"
               onClick={() => persistContent(content)}
               disabled={saving}
-              className="btn btn-primary"
-              style={{ padding: "11px 22px" }}
+              className={styles.publishBtn}
             >
-              Save &amp; Publish
+              {saving ? "Saving..." : "Save & Publish"}
             </button>
-            <Link
-              href="/"
-              className="btn btn-outline-dark"
-              style={{ padding: "10px 18px" }}
-            >
-              View Storefront
-            </Link>
+
             <button
               type="button"
-              onClick={handleReset}
-              className={styles.dangerBtn}
+              onClick={handleLockOut}
+              className={styles.lockIconBtn}
+              aria-label="Lock Admin Studio"
+              title="Lock & Sign Out"
             >
-              Reset Defaults
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <rect x="3" y="11" width="18" height="11" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Navigation Tabs */}
-        <div className={styles.tabs} role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "hero"}
-            onClick={() => setTab("hero")}
-            className={`${styles.tab} ${
-              tab === "hero" ? styles.tabActive : ""
-            }`}
-          >
-            Hero Slider ({content.heroSlides.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "collections"}
-            onClick={() => setTab("collections")}
-            className={`${styles.tab} ${
-              tab === "collections" ? styles.tabActive : ""
-            }`}
-          >
-            Collections &amp; Story ({content.collections.length + 1})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "products"}
-            onClick={() => setTab("products")}
-            className={`${styles.tab} ${
-              tab === "products" ? styles.tabActive : ""
-            }`}
-          >
-            Zinora Creations ({content.products.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "gallery"}
-            onClick={() => setTab("gallery")}
-            className={`${styles.tab} ${
-              tab === "gallery" ? styles.tabActive : ""
-            }`}
-          >
-            Lookbook Gallery ({content.gallery.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "media"}
-            onClick={() => setTab("media")}
-            className={`${styles.tab} ${
-              tab === "media" ? styles.tabActive : ""
-            }`}
-          >
-            Media Library ({mediaAssets.length})
-          </button>
-        </div>
-
-        {/* TAB 0: HERO SLIDER (3 SLIDES) */}
-        {tab === "hero" && (
-          <>
-            <h2 className={styles.sectionTitle}>
-              Editorial Hero Slider (3 Auto-Playing Picture Slides)
-            </h2>
-            <div className={styles.cardGrid}>
-              {content.heroSlides.map((slide, idx) => (
-                <div key={slide.id} className={styles.card}>
-                  <div className={styles.cardMedia}>
-                    <Image
-                      src={slide.image}
-                      alt={`${slide.titleMain} ${slide.titleAccent}`}
-                      fill
-                      sizes="380px"
-                      style={{ objectFit: "cover", objectPosition: "center 22%" }}
-                    />
-                  </div>
-                  <div className={styles.cardBody}>
-                    <div
-                      style={{
-                        fontSize: "11px",
-                        fontWeight: 600,
-                        letterSpacing: "0.16em",
-                        textTransform: "uppercase",
-                        color: "var(--accent)",
-                      }}
-                    >
-                      Slide 0{idx + 1}
-                    </div>
-
-                    <div className={styles.uploadRow}>
-                      <label className={styles.uploadBtn}>
-                        Replace Slide Photo
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp,image/avif"
-                          onChange={(e) =>
-                            handleFileChange(e, (url) =>
-                              updateHeroSlide(slide.id, { image: url }, true)
-                            )
-                          }
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className={styles.secondaryBtn}
-                        onClick={() =>
-                          setPickerCallback(() => (url: string) => {
-                            updateHeroSlide(slide.id, { image: url }, true);
-                          })
-                        }
-                      >
-                        From Library
-                      </button>
-                    </div>
-
-                    <div className={styles.field}>
-                      <label>Eyebrow</label>
-                      <input
-                        type="text"
-                        value={slide.eyebrow}
-                        onChange={(e) =>
-                          updateHeroSlide(slide.id, { eyebrow: e.target.value })
-                        }
-                      />
-                    </div>
-
-                    <div className={styles.formRow}>
-                      <div className={styles.field}>
-                        <label>Headline Main</label>
-                        <input
-                          type="text"
-                          value={slide.titleMain}
-                          onChange={(e) =>
-                            updateHeroSlide(slide.id, {
-                              titleMain: e.target.value,
-                            })
-                          }
-                        />
-                      </div>
-                      <div className={styles.field}>
-                        <label>Headline Accent</label>
-                        <input
-                          type="text"
-                          value={slide.titleAccent}
-                          onChange={(e) =>
-                            updateHeroSlide(slide.id, {
-                              titleAccent: e.target.value,
-                            })
-                          }
-                        />
-                      </div>
-                    </div>
-
-                    <div className={styles.field}>
-                      <label>Tagline</label>
-                      <input
-                        type="text"
-                        value={slide.tagline}
-                        onChange={(e) =>
-                          updateHeroSlide(slide.id, { tagline: e.target.value })
-                        }
-                      />
-                    </div>
-
-                    <div className={styles.field}>
-                      <label>Description</label>
-                      <textarea
-                        value={slide.description}
-                        onChange={(e) =>
-                          updateHeroSlide(slide.id, {
-                            description: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className={styles.formRow}>
-                      <div className={styles.field}>
-                        <label>Primary CTA Label</label>
-                        <input
-                          type="text"
-                          value={slide.primaryCtaLabel}
-                          onChange={(e) =>
-                            updateHeroSlide(slide.id, {
-                              primaryCtaLabel: e.target.value,
-                            })
-                          }
-                        />
-                      </div>
-                      <div className={styles.field}>
-                        <label>Primary CTA Link</label>
-                        <input
-                          type="text"
-                          value={slide.primaryCtaHref}
-                          onChange={(e) =>
-                            updateHeroSlide(slide.id, {
-                              primaryCtaHref: e.target.value,
-                            })
-                          }
-                        />
-                      </div>
-                    </div>
-
-                    <div className={styles.formRow}>
-                      <div className={styles.field}>
-                        <label>Secondary CTA Label</label>
-                        <input
-                          type="text"
-                          value={slide.secondaryCtaLabel}
-                          onChange={(e) =>
-                            updateHeroSlide(slide.id, {
-                              secondaryCtaLabel: e.target.value,
-                            })
-                          }
-                        />
-                      </div>
-                      <div className={styles.field}>
-                        <label>Secondary CTA Link</label>
-                        <input
-                          type="text"
-                          value={slide.secondaryCtaHref}
-                          onChange={(e) =>
-                            updateHeroSlide(slide.id, {
-                              secondaryCtaHref: e.target.value,
-                            })
-                          }
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        {/* TAB 1: COLLECTIONS & STORY */}
-        {tab === "collections" && (
-          <>
-            <h2 className={styles.sectionTitle}>Collection Cover Photos</h2>
-            <div className={styles.cardGrid}>
-              {content.collections.map((col) => (
-                <div key={col.id} className={styles.card}>
-                  <div className={styles.cardMedia}>
-                    <Image
-                      src={col.image}
-                      alt={col.title}
-                      fill
-                      sizes="380px"
-                      style={{ objectFit: "cover" }}
-                    />
-                  </div>
-                  <div className={styles.cardBody}>
-                    <div className={styles.uploadRow}>
-                      <label className={styles.uploadBtn}>
-                        Replace Photo
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp,image/avif"
-                          onChange={(e) =>
-                            handleFileChange(e, (url) =>
-                              updateCollection(col.id, { image: url }, true)
-                            )
-                          }
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className={styles.secondaryBtn}
-                        onClick={() =>
-                          setPickerCallback(() => (url: string) => {
-                            updateCollection(col.id, { image: url }, true);
-                          })
-                        }
-                      >
-                        From Library
-                      </button>
-                    </div>
-
-                    <div className={styles.field}>
-                      <label>Collection Title</label>
-                      <input
-                        type="text"
-                        value={col.title}
-                        onChange={(e) =>
-                          updateCollection(col.id, { title: e.target.value })
-                        }
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label>Subtitle</label>
-                      <input
-                        type="text"
-                        value={col.subtitle}
-                        onChange={(e) =>
-                          updateCollection(col.id, { subtitle: e.target.value })
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <h2 className={styles.sectionTitle}>
-              Brand Story / Atelier Section
-            </h2>
-            <div className={styles.aboutPanel}>
-              <div>
-                <div className={styles.cardMedia} style={{ borderRadius: 8 }}>
-                  <Image
-                    src={content.about.image}
-                    alt={content.about.title}
-                    fill
-                    sizes="320px"
-                    style={{ objectFit: "cover" }}
-                  />
-                </div>
-                <div className={styles.uploadRow} style={{ marginTop: 12 }}>
-                  <label className={styles.uploadBtn}>
-                    Replace Atelier Photo
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/avif"
-                      onChange={(e) =>
-                        handleFileChange(e, (url) =>
-                          updateAbout({ image: url }, true)
-                        )
-                      }
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className={styles.secondaryBtn}
-                    onClick={() =>
-                      setPickerCallback(() => (url: string) => {
-                        updateAbout({ image: url }, true);
-                      })
-                    }
-                  >
-                    Library
-                  </button>
-                </div>
-              </div>
-
-              <div
-                style={{ display: "flex", flexDirection: "column", gap: 14 }}
-              >
-                <div className={styles.field}>
-                  <label>Section Heading</label>
-                  <input
-                    type="text"
-                    value={content.about.title}
-                    onChange={(e) => updateAbout({ title: e.target.value })}
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label>Paragraph 1</label>
-                  <textarea
-                    value={content.about.paragraph1}
-                    onChange={(e) =>
-                      updateAbout({ paragraph1: e.target.value })
-                    }
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label>Paragraph 2</label>
-                  <textarea
-                    value={content.about.paragraph2}
-                    onChange={(e) =>
-                      updateAbout({ paragraph2: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* TAB 2: PRODUCTS / ZINORA CREATIONS */}
-        {tab === "products" && (
-          <>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 20,
-                flexWrap: "wrap",
-                gap: 12,
-              }}
+        {dirty && (
+          <div className={styles.dirtyBanner}>
+            <span>Unsaved CMS edits pending publish</span>
+            <button
+              type="button"
+              onClick={() => persistContent(content)}
             >
-              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-                All Zinora Creations
-              </h2>
+              Publish now
+            </button>
+          </div>
+        )}
+
+        <main className={styles.contentWrap}>
+          {tab === "overview" && (
+            <OverviewSection
+              orders={ops.orders}
+              products={content.products}
+              heroSlides={content.heroSlides}
+              inquiries={ops.inquiries}
+              currency={currency}
+              format={format}
+              onNavigate={setTab}
+            />
+          )}
+
+          {tab === "orders" && (
+            <OrdersSection
+              orders={ops.orders}
+              format={format}
+              onUpdateOrderStatus={handleUpdateOrderStatus}
+              onDeleteOrder={handleDeleteOrder}
+            />
+          )}
+
+          {tab === "hero" && (
+            <HeroSliderEditor
+              slides={content.heroSlides}
+              onUpdateSlide={updateHeroSlide}
+              onUploadFile={uploadFile}
+              onPickMedia={openPicker}
+            />
+          )}
+
+          {tab === "products" && (
+            <CatalogSection
+              products={content.products}
+              format={format}
+              onUpdateProduct={updateProduct}
+              onDeleteProduct={deleteProduct}
+              onCreateProduct={handleCreateProduct}
+              onUploadFile={uploadFile}
+              onPickMedia={openPicker}
+            />
+          )}
+
+          {tab === "collections" && (
+            <CollectionsStoryEditor
+              collections={content.collections}
+              about={content.about}
+              onUpdateCollection={updateCollection}
+              onUpdateAbout={updateAbout}
+              onUploadFile={uploadFile}
+              onPickMedia={openPicker}
+            />
+          )}
+
+          {tab === "gallery" && (
+            <LookbookEditor
+              gallery={content.gallery}
+              onUpdateItem={updateGalleryItem}
+              onAddLook={handleAddGalleryLook}
+              onRemoveLook={removeGalleryItem}
+              onUploadFile={uploadFile}
+              onPickMedia={openPicker}
+            />
+          )}
+
+          {tab === "inbox" && (
+            <InboxSection
+              inquiries={ops.inquiries}
+              subscribers={ops.subscribers}
+              onUpdateInquiryStatus={handleUpdateInquiryStatus}
+              onDeleteItem={handleDeleteInboxItem}
+              onShowToast={showToast}
+            />
+          )}
+
+          {tab === "settings" && (
+            <SettingsSection
+              settings={ops.settings}
+              onSaveSettings={handleSaveSettings}
+            />
+          )}
+
+          {tab === "media" && (
+            <MediaLibrarySection
+              mediaAssets={mediaAssets}
+              onUploadFile={uploadFile}
+              onUploadedToast={() => showToast("Image added to Media Library")}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Mobile 5-Tab Bottom App Navigation */}
+      <nav className={styles.mobileNav} aria-label="Mobile Admin Navigation">
+        <button
+          type="button"
+          onClick={() => setTab("overview")}
+          className={`${styles.mNavBtn} ${
+            tab === "overview" ? styles.mNavActive : ""
+          }`}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+            <rect x="3" y="3" width="7" height="7" />
+            <rect x="14" y="3" width="7" height="7" />
+            <rect x="14" y="14" width="7" height="7" />
+            <rect x="3" y="14" width="7" height="7" />
+          </svg>
+          <span>Overview</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab("orders")}
+          className={`${styles.mNavBtn} ${
+            tab === "orders" ? styles.mNavActive : ""
+          }`}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" />
+          </svg>
+          {pendingOrdersCount > 0 && (
+            <span className={styles.mNavDot}>{pendingOrdersCount}</span>
+          )}
+          <span>Orders</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab("products")}
+          className={`${styles.mNavBtn} ${
+            tab === "products" ? styles.mNavActive : ""
+          }`}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+            <line x1="3" y1="6" x2="21" y2="6" />
+          </svg>
+          <span>Catalog</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab("hero")}
+          className={`${styles.mNavBtn} ${
+            tab === "hero" ? styles.mNavActive : ""
+          }`}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+            <rect x="2" y="4" width="20" height="14" />
+            <path d="M8 20h8" />
+          </svg>
+          <span>Hero</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMoreSheetOpen(true)}
+          className={`${styles.mNavBtn} ${
+            isMoreTabActive ? styles.mNavActive : ""
+          }`}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+            <circle cx="5" cy="12" r="1.5" />
+            <circle cx="12" cy="12" r="1.5" />
+            <circle cx="19" cy="12" r="1.5" />
+          </svg>
+          {newInboxCount > 0 && (
+            <span className={styles.mNavDot}>{newInboxCount}</span>
+          )}
+          <span>More</span>
+        </button>
+      </nav>
+
+      {/* Mobile Slide-Up More Modules Sheet */}
+      {moreSheetOpen && (
+        <div
+          className={styles.sheetBackdrop}
+          role="dialog"
+          aria-modal="true"
+          aria-label="More Admin Modules"
+          onClick={() => setMoreSheetOpen(false)}
+        >
+          <div
+            className={styles.sheetPanel}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.sheetHeader}>
+              <h3 style={{ fontSize: "18px" }}>Atelier Modules</h3>
               <button
                 type="button"
-                className="btn btn-primary"
-                style={{ padding: "11px 22px" }}
-                onClick={() => setShowNewProduct((v) => !v)}
+                className={styles.secondaryBtn}
+                onClick={() => setMoreSheetOpen(false)}
               >
-                {showNewProduct ? "Cancel" : "+ Upload New Creation"}
+                Close
               </button>
             </div>
 
-            {showNewProduct && (
-              <form onSubmit={handleCreateProduct} className={styles.newPanel}>
-                <h3 style={{ fontSize: 22 }}>Add New Zinora Creation</h3>
-                <div className={styles.newPanelGrid}>
-                  <div className={styles.field}>
-                    <label>Creation Name *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Victoria Island Gold Agbada"
-                      value={newName}
-                      onChange={(e) => setNewName(e.target.value)}
-                    />
-                  </div>
-                  <div className={styles.field}>
-                    <label>Collection</label>
-                    <select
-                      value={newCategory}
-                      onChange={(e) =>
-                        setNewCategory(e.target.value as Category)
-                      }
-                    >
-                      <option value="women">Women</option>
-                      <option value="men">Men</option>
-                      <option value="children">Children</option>
-                    </select>
-                  </div>
-                  <div className={styles.field}>
-                    <label>Price (NGN ₦)</label>
-                    <input
-                      type="number"
-                      min={1000}
-                      step={500}
-                      required
-                      value={newPriceNGN}
-                      onChange={(e) => setNewPriceNGN(e.target.value)}
-                    />
-                  </div>
-                  <div className={styles.field}>
-                    <label>Short Subtitle</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Hand-Embroidered Silk Blend"
-                      value={newSubtitle}
-                      onChange={(e) => setNewSubtitle(e.target.value)}
-                    />
-                  </div>
-                  <div className={styles.field}>
-                    <label>Creation Photo</label>
-                    <div className={styles.uploadRow}>
-                      <label className={styles.uploadBtn}>
-                        Upload Photo
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp,image/avif"
-                          onChange={(e) =>
-                            handleFileChange(e, (url) => setNewImage(url))
-                          }
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className={styles.secondaryBtn}
-                        onClick={() =>
-                          setPickerCallback(() => (url: string) => {
-                            setNewImage(url);
-                          })
-                        }
-                      >
-                        Library
-                      </button>
-                    </div>
-                  </div>
-                  <div className={styles.field}>
-                    <label>Preview</label>
-                    <div className={styles.miniThumb}>
-                      <Image
-                        src={newImage}
-                        alt="New creation preview"
-                        fill
-                        sizes="60px"
-                        style={{ objectFit: "cover" }}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className={styles.field} style={{ marginTop: 14 }}>
-                  <label>Description</label>
-                  <textarea
-                    placeholder="Describe the craftsmanship, fabric, and fit..."
-                    value={newDescription}
-                    onChange={(e) => setNewDescription(e.target.value)}
-                  />
-                </div>
-                <div style={{ marginTop: 16 }}>
-                  <button type="submit" className="btn btn-primary">
-                    Publish Creation
-                  </button>
-                </div>
-              </form>
-            )}
-
-            <div className={styles.cardGrid}>
-              {content.products.map((product) => (
-                <div key={product.slug} className={styles.card}>
-                  <div className={styles.cardMedia}>
-                    <Image
-                      src={product.image}
-                      alt={product.name}
-                      fill
-                      sizes="380px"
-                      style={{ objectFit: "cover" }}
-                    />
-                  </div>
-                  <div className={styles.cardBody}>
-                    <div className={styles.uploadRow}>
-                      <label className={styles.uploadBtn}>
-                        Replace Main Photo
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp,image/avif"
-                          onChange={(e) =>
-                            handleFileChange(e, (url) => {
-                              const nextGallery = [
-                                url,
-                                ...product.gallery.filter(
-                                  (g) => g !== product.image && g !== url
-                                ),
-                              ];
-                              updateProduct(
-                                product.slug,
-                                { image: url, gallery: nextGallery },
-                                true
-                              );
-                            })
-                          }
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className={styles.secondaryBtn}
-                        onClick={() =>
-                          setPickerCallback(() => (url: string) => {
-                            const nextGallery = [
-                              url,
-                              ...product.gallery.filter(
-                                (g) => g !== product.image && g !== url
-                              ),
-                            ];
-                            updateProduct(
-                              product.slug,
-                              { image: url, gallery: nextGallery },
-                              true
-                            );
-                          })
-                        }
-                      >
-                        Library
-                      </button>
-                    </div>
-
-                    <div className={styles.field}>
-                      <label>Name</label>
-                      <input
-                        type="text"
-                        value={product.name}
-                        onChange={(e) =>
-                          updateProduct(product.slug, { name: e.target.value })
-                        }
-                      />
-                    </div>
-
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 1fr",
-                        gap: 10,
-                      }}
-                    >
-                      <div className={styles.field}>
-                        <label>Price (NGN)</label>
-                        <input
-                          type="number"
-                          value={product.priceNGN}
-                          onChange={(e) =>
-                            updateProduct(product.slug, {
-                              priceNGN: Number(e.target.value) || 0,
-                            })
-                          }
-                        />
-                      </div>
-                      <div className={styles.field}>
-                        <label>Collection</label>
-                        <select
-                          value={product.category}
-                          onChange={(e) =>
-                            updateProduct(product.slug, {
-                              category: e.target.value as Category,
-                            })
-                          }
-                        >
-                          <option value="men">Men</option>
-                          <option value="women">Women</option>
-                          <option value="children">Children</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                      Live display: <strong>{format(product.priceNGN)}</strong>
-                    </div>
-
-                    {/* Additional Gallery Photos */}
-                    <div className={styles.field}>
-                      <label>Gallery Photos ({product.gallery.length})</label>
-                      <div className={styles.galleryThumbs}>
-                        {product.gallery.map((img, i) => (
-                          <div key={img + i} className={styles.miniThumb}>
-                            <Image
-                              src={img}
-                              alt={`${product.name} gallery ${i + 1}`}
-                              fill
-                              sizes="54px"
-                              style={{ objectFit: "cover" }}
-                            />
-                            {product.gallery.length > 1 && (
-                              <button
-                                type="button"
-                                className={styles.miniRemove}
-                                aria-label="Remove gallery photo"
-                                onClick={() => {
-                                  const filtered = product.gallery.filter(
-                                    (_, idx) => idx !== i
-                                  );
-                                  updateProduct(
-                                    product.slug,
-                                    {
-                                      gallery: filtered,
-                                      image: filtered[0] || product.image,
-                                    },
-                                    true
-                                  );
-                                }}
-                              >
-                                ×
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                        <label
-                          className={styles.secondaryBtn}
-                          style={{ position: "relative", cursor: "pointer" }}
-                        >
-                          + Photo
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp,image/avif"
-                            style={{
-                              position: "absolute",
-                              inset: 0,
-                              opacity: 0,
-                              cursor: "pointer",
-                            }}
-                            onChange={(e) =>
-                              handleFileChange(e, (url) =>
-                                updateProduct(
-                                  product.slug,
-                                  { gallery: [...product.gallery, url] },
-                                  true
-                                )
-                              )
-                            }
-                          />
-                        </label>
-                      </div>
-                    </div>
-
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        marginTop: "auto",
-                        paddingTop: 8,
-                        borderTop: "1px solid var(--border)",
-                      }}
-                    >
-                      <Link
-                        href={`/products/${product.slug}`}
-                        style={{
-                          fontSize: 12,
-                          textDecoration: "underline",
-                          color: "var(--ink)",
-                        }}
-                      >
-                        View Page →
-                      </Link>
-                      <button
-                        type="button"
-                        className={styles.dangerBtn}
-                        onClick={() =>
-                          deleteProduct(product.slug, product.name)
-                        }
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        {/* TAB 3: LOOKBOOK GALLERY */}
-        {tab === "gallery" && (
-          <>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 20,
-                flexWrap: "wrap",
-                gap: 12,
-              }}
-            >
-              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-                Lookbook Gallery Photos
-              </h2>
-              <label
-                className="btn btn-primary"
-                style={{
-                  position: "relative",
-                  padding: "11px 22px",
-                  cursor: "pointer",
+            <div className={styles.sheetList}>
+              <button
+                type="button"
+                className={styles.sheetAction}
+                onClick={() => {
+                  setTab("inbox");
+                  setMoreSheetOpen(false);
                 }}
               >
-                + Upload New Look
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/avif"
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    opacity: 0,
-                    cursor: "pointer",
-                  }}
-                  onChange={(e) =>
-                    handleFileChange(e, (url) => handleAddGalleryLook(url))
-                  }
-                />
-              </label>
-            </div>
+                <span>
+                  Inbox &amp; Private List ({ops.inquiries.length} /{" "}
+                  {ops.subscribers.length})
+                </span>
+                <span>&rarr;</span>
+              </button>
 
-            <div className={styles.cardGrid}>
-              {content.gallery.map((item) => (
-                <div key={item.id} className={styles.card}>
-                  <div className={styles.cardMedia}>
-                    <Image
-                      src={item.src}
-                      alt={item.title}
-                      fill
-                      sizes="380px"
-                      style={{ objectFit: "cover" }}
-                    />
-                  </div>
-                  <div className={styles.cardBody}>
-                    <div className={styles.uploadRow}>
-                      <label className={styles.uploadBtn}>
-                        Replace Photo
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp,image/avif"
-                          onChange={(e) =>
-                            handleFileChange(e, (url) =>
-                              updateGalleryItem(item.id, { src: url }, true)
-                            )
-                          }
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className={styles.secondaryBtn}
-                        onClick={() =>
-                          setPickerCallback(() => (url: string) => {
-                            updateGalleryItem(item.id, { src: url }, true);
-                          })
-                        }
-                      >
-                        Library
-                      </button>
-                    </div>
-                    <div className={styles.field}>
-                      <label>Look Title</label>
-                      <input
-                        type="text"
-                        value={item.title}
-                        onChange={(e) =>
-                          updateGalleryItem(item.id, { title: e.target.value })
-                        }
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label>Caption</label>
-                      <input
-                        type="text"
-                        value={item.caption}
-                        onChange={(e) =>
-                          updateGalleryItem(item.id, {
-                            caption: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.dangerBtn}
-                      onClick={() => removeGalleryItem(item.id)}
-                    >
-                      Remove Look
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        {/* TAB 4: MEDIA LIBRARY */}
-        {tab === "media" && (
-          <>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 20,
-                flexWrap: "wrap",
-                gap: 12,
-              }}
-            >
-              <h2 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-                Uploaded &amp; Studio Assets
-              </h2>
-              <label
-                className="btn btn-primary"
-                style={{
-                  position: "relative",
-                  padding: "11px 22px",
-                  cursor: "pointer",
+              <button
+                type="button"
+                className={styles.sheetAction}
+                onClick={() => {
+                  setTab("collections");
+                  setMoreSheetOpen(false);
                 }}
               >
-                + Upload Image to Library
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/avif"
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    opacity: 0,
-                    cursor: "pointer",
-                  }}
-                  onChange={(e) =>
-                    handleFileChange(e, () =>
-                      showToast("Image added to Media Library")
-                    )
-                  }
-                />
-              </label>
-            </div>
+                <span>Collections &amp; Brand Story</span>
+                <span>&rarr;</span>
+              </button>
 
-            <div className={styles.mediaGrid}>
-              {mediaAssets.map((asset) => (
-                <div key={asset.url} className={styles.mediaItem}>
-                  <div className={styles.mediaThumb}>
-                    <Image
-                      src={asset.url}
-                      alt={asset.name}
-                      fill
-                      sizes="220px"
-                      style={{ objectFit: "cover" }}
-                    />
-                  </div>
-                  <div className={styles.mediaMeta}>
-                    <span className={styles.mediaName} title={asset.name}>
-                      {asset.name}
-                    </span>
-                    <span>
-                      {asset.source === "uploaded"
-                        ? "Uploaded Creation"
-                        : "Default Studio"}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+              <button
+                type="button"
+                className={styles.sheetAction}
+                onClick={() => {
+                  setTab("gallery");
+                  setMoreSheetOpen(false);
+                }}
+              >
+                <span>Lookbook Gallery ({content.gallery.length})</span>
+                <span>&rarr;</span>
+              </button>
 
-      {/* Media Library Picker Modal */}
+              <button
+                type="button"
+                className={styles.sheetAction}
+                onClick={() => {
+                  setTab("media");
+                  setMoreSheetOpen(false);
+                }}
+              >
+                <span>Media Library ({mediaAssets.length})</span>
+                <span>&rarr;</span>
+              </button>
+
+              <button
+                type="button"
+                className={styles.sheetAction}
+                onClick={() => {
+                  setTab("settings");
+                  setMoreSheetOpen(false);
+                }}
+              >
+                <span>Store Settings, FX &amp; Promos</span>
+                <span>&rarr;</span>
+              </button>
+
+              <Link
+                href="/"
+                className={styles.sheetAction}
+                onClick={() => setMoreSheetOpen(false)}
+              >
+                <span>View Live Storefront</span>
+                <span>&rarr;</span>
+              </Link>
+
+              <button
+                type="button"
+                className={styles.dangerBtn}
+                style={{ width: "100%", padding: "11px 14px" }}
+                onClick={() => {
+                  setMoreSheetOpen(false);
+                  handleLockOut();
+                }}
+              >
+                Lock &amp; Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Shared Media Library Picker Modal */}
       {pickerCallback && (
         <div
           className={styles.modalBackdrop}

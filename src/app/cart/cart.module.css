@@ -115,11 +115,11 @@
 .summary {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 32px;
+  border-radius: 0;
+  padding: 28px 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .summary h2 {
@@ -147,14 +147,14 @@
 .promoForm {
   display: flex;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .promoInput {
   flex: 1;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--white);
   font-size: 13px;
 }
@@ -162,7 +162,7 @@
 .promoBtn {
   padding: 10px 16px;
   border: 1px solid var(--ink);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--white);
   color: var(--ink);
   font-size: 12px;
@@ -175,6 +175,60 @@
   font-size: 12px;
   color: var(--success);
   font-weight: 500;
+}
+
+.checkoutForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.checkoutHeading {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.checkoutRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.checkoutInput {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--white);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.checkoutInput:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.checkoutError {
+  font-size: 12.5px;
+  color: var(--danger);
+}
+
+.orderTag {
+  display: inline-block;
+  padding: 5px 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
 }
 
 .paymentNote {
@@ -191,7 +245,8 @@
   margin: 48px auto;
   padding: 48px 32px;
   background: var(--surface);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -211,6 +266,9 @@
 
 @media (max-width: 900px) {
   .grid {
+    grid-template-columns: 1fr;
+  }
+  .checkoutRow {
     grid-template-columns: 1fr;
   }
 }

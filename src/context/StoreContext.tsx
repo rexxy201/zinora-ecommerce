@@ -9,9 +9,22 @@ import React, {
   useRef,
   useSyncExternalStore,
 } from "react";
-import { CurrencyCode, formatPrice } from "@/lib/currency";
+import {
+  CurrencyCode,
+  DEFAULT_EXCHANGE_RATES,
+  FLAT_SHIPPING_NGN,
+  FREE_SHIPPING_THRESHOLD_NGN,
+  formatPrice,
+} from "@/lib/currency";
 import { inferCurrencyFromBrowser } from "@/lib/geo-currency";
 import { Product } from "@/data/products";
+
+export interface PublicStoreSettings {
+  freeShippingThresholdNGN: number;
+  flatShippingNGN: number;
+  ngnPerUSD: number;
+  ngnPerGBP: number;
+}
 
 export interface CartItem {
   id: string; // slug::color::size
@@ -28,6 +41,8 @@ interface StoreContextValue {
   currency: CurrencyCode;
   setCurrency: (code: CurrencyCode) => void;
   format: (amountNGN: number) => string;
+  storeSettings: PublicStoreSettings;
+  refreshStoreSettings: () => Promise<void>;
   cart: CartItem[];
   cartCount: number;
   subtotalNGN: number;
@@ -177,12 +192,80 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [quickAddProduct, setQuickAddProduct] = useState<Product | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [storeSettings, setStoreSettings] = useState<PublicStoreSettings>({
+    freeShippingThresholdNGN: FREE_SHIPPING_THRESHOLD_NGN,
+    flatShippingNGN: FLAT_SHIPPING_NGN,
+    ngnPerUSD: DEFAULT_EXCHANGE_RATES.ngnPerUSD,
+    ngnPerGBP: DEFAULT_EXCHANGE_RATES.ngnPerGBP,
+  });
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
+  }, []);
+
+  // Load live store shipping & FX settings
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/store-config", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: Partial<PublicStoreSettings> | null) => {
+        if (cancelled || !data) return;
+        setStoreSettings({
+          freeShippingThresholdNGN:
+            typeof data.freeShippingThresholdNGN === "number"
+              ? data.freeShippingThresholdNGN
+              : FREE_SHIPPING_THRESHOLD_NGN,
+          flatShippingNGN:
+            typeof data.flatShippingNGN === "number"
+              ? data.flatShippingNGN
+              : FLAT_SHIPPING_NGN,
+          ngnPerUSD:
+            typeof data.ngnPerUSD === "number" && data.ngnPerUSD > 0
+              ? data.ngnPerUSD
+              : DEFAULT_EXCHANGE_RATES.ngnPerUSD,
+          ngnPerGBP:
+            typeof data.ngnPerGBP === "number" && data.ngnPerGBP > 0
+              ? data.ngnPerGBP
+              : DEFAULT_EXCHANGE_RATES.ngnPerGBP,
+        });
+      })
+      .catch(() => {
+        // Retain fallback settings while offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const refreshStoreSettings = useCallback(async () => {
+    try {
+      const res = await fetch("/api/store-config", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as Partial<PublicStoreSettings>;
+      setStoreSettings({
+        freeShippingThresholdNGN:
+          typeof data.freeShippingThresholdNGN === "number"
+            ? data.freeShippingThresholdNGN
+            : FREE_SHIPPING_THRESHOLD_NGN,
+        flatShippingNGN:
+          typeof data.flatShippingNGN === "number"
+            ? data.flatShippingNGN
+            : FLAT_SHIPPING_NGN,
+        ngnPerUSD:
+          typeof data.ngnPerUSD === "number" && data.ngnPerUSD > 0
+            ? data.ngnPerUSD
+            : DEFAULT_EXCHANGE_RATES.ngnPerUSD,
+        ngnPerGBP:
+          typeof data.ngnPerGBP === "number" && data.ngnPerGBP > 0
+            ? data.ngnPerGBP
+            : DEFAULT_EXCHANGE_RATES.ngnPerGBP,
+      });
+    } catch {
+      // Ignore offline errors
+    }
   }, []);
 
   // Auto-detect visitor currency (Nigeria -> NGN, UK/Territories -> GBP, Others -> USD)
@@ -257,8 +340,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const format = useCallback(
-    (amountNGN: number) => formatPrice(amountNGN, currency),
-    [currency]
+    (amountNGN: number) =>
+      formatPrice(amountNGN, currency, {
+        ngnPerUSD: storeSettings.ngnPerUSD,
+        ngnPerGBP: storeSettings.ngnPerGBP,
+      }),
+    [currency, storeSettings.ngnPerUSD, storeSettings.ngnPerGBP]
   );
 
   const openCart = useCallback(() => setIsCartOpen(true), []);
@@ -356,6 +443,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         currency,
         setCurrency,
         format,
+        storeSettings,
+        refreshStoreSettings,
         cart,
         cartCount,
         subtotalNGN,

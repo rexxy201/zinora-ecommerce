@@ -15,6 +15,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   const { format, addToCart, openQuickAdd, toggleWishlist, isWishlisted } =
     useStore();
   const saved = isWishlisted(product.slug);
+  const isOutOfStock = product.inStock === false || product.stockCount === 0;
 
   const defaultColor = product.colors[0]?.name ?? "Signature";
   const defaultSize =
@@ -23,7 +24,11 @@ export default function ProductCard({ product }: ProductCardProps) {
   return (
     <article className={styles.card}>
       <div className={styles.imageWrap}>
-        {product.badge && <span className={styles.badge}>{product.badge}</span>}
+        {isOutOfStock ? (
+          <span className={`${styles.badge} ${styles.badgeOut}`}>Sold Out</span>
+        ) : (
+          product.badge && <span className={styles.badge}>{product.badge}</span>
+        )}
 
         <button
           type="button"
@@ -82,18 +87,20 @@ export default function ProductCard({ product }: ProductCardProps) {
           <button
             type="button"
             className={styles.addHoverBtn}
+            disabled={isOutOfStock}
             onClick={() => addToCart(product, defaultColor, defaultSize, 1)}
           >
-            Add to Cart
+            {isOutOfStock ? "Sold Out" : "Add to Cart"}
           </button>
         </div>
 
         <button
           type="button"
           className={styles.mobileTapAdd}
+          disabled={isOutOfStock}
           onClick={() => openQuickAdd(product)}
         >
-          + Add
+          {isOutOfStock ? "Sold Out" : "+ Add"}
         </button>
       </div>
     </article>

@@ -4,7 +4,6 @@ import React, { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useStore } from "@/context/StoreContext";
-import { FREE_SHIPPING_THRESHOLD_NGN } from "@/lib/currency";
 import styles from "./MiniCart.module.css";
 
 export default function MiniCart() {
@@ -12,6 +11,7 @@ export default function MiniCart() {
     cart,
     cartCount,
     subtotalNGN,
+    storeSettings,
     isCartOpen,
     closeCart,
     updateQuantity,
@@ -30,11 +30,10 @@ export default function MiniCart() {
 
   if (!isCartOpen) return null;
 
-  const remainingNGN = Math.max(0, FREE_SHIPPING_THRESHOLD_NGN - subtotalNGN);
-  const progressPct = Math.min(
-    100,
-    (subtotalNGN / FREE_SHIPPING_THRESHOLD_NGN) * 100
-  );
+  const threshold = storeSettings.freeShippingThresholdNGN;
+  const remainingNGN = Math.max(0, threshold - subtotalNGN);
+  const progressPct =
+    threshold > 0 ? Math.min(100, (subtotalNGN / threshold) * 100) : 100;
 
   return (
     <>

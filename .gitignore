@@ -41,5 +41,5 @@ yarn-error.log*
 next-env.d.ts
 
 # runtime admin uploads & local CMS overrides
-/data/store-content.json
+/data/*.json
 /public/uploads/

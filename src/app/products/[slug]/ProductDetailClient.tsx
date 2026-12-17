@@ -37,6 +37,14 @@ export default function ProductDetailClient({
 
   const mobileTrackRef = useRef<HTMLDivElement | null>(null);
   const wishlisted = isWishlisted(product.slug);
+  const isOutOfStock = product.inStock === false || product.stockCount === 0;
+  const lowStock =
+    !isOutOfStock &&
+    typeof product.stockCount === "number" &&
+    product.stockCount > 0 &&
+    product.stockCount <= 3
+      ? product.stockCount
+      : null;
 
   const handleMobileScroll = () => {
     const el = mobileTrackRef.current;
@@ -57,6 +65,7 @@ export default function ProductDetailClient({
   };
 
   const handleAdd = () => {
+    if (isOutOfStock) return;
     addToCart(product, selectedColor, selectedSize, quantity);
   };
 
@@ -160,8 +169,15 @@ export default function ProductDetailClient({
           <div className={styles.details}>
             <div className={styles.metaTop}>
               <span className={styles.sku}>{product.sku}</span>
-              {product.badge && (
-                <span className={styles.badge}>{product.badge}</span>
+              {isOutOfStock ? (
+                <span className={styles.badge}>Sold Out</span>
+              ) : (
+                product.badge && (
+                  <span className={styles.badge}>{product.badge}</span>
+                )
+              )}
+              {lowStock && (
+                <span className={styles.badge}>Only {lowStock} left</span>
               )}
             </div>
 
@@ -248,10 +264,15 @@ export default function ProductDetailClient({
               <button
                 type="button"
                 onClick={handleAdd}
+                disabled={isOutOfStock}
                 className="btn btn-primary"
-                style={{ flex: 1 }}
+                style={{
+                  flex: 1,
+                  opacity: isOutOfStock ? 0.5 : 1,
+                  cursor: isOutOfStock ? "not-allowed" : "pointer",
+                }}
               >
-                Add to Bag
+                {isOutOfStock ? "Sold Out" : "Add to Bag"}
               </button>
 
               <button
@@ -351,9 +372,14 @@ export default function ProductDetailClient({
         <button
           type="button"
           onClick={handleAdd}
+          disabled={isOutOfStock}
           className="btn btn-primary"
+          style={{
+            opacity: isOutOfStock ? 0.5 : 1,
+            cursor: isOutOfStock ? "not-allowed" : "pointer",
+          }}
         >
-          Add to Bag
+          {isOutOfStock ? "Sold Out" : "Add to Bag"}
         </button>
       </div>
     </div>

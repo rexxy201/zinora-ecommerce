@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { requireAdminApi } from "@/lib/admin-auth";
 import {
   getStoreContent,
   resetStoreContent,
@@ -8,11 +9,15 @@ import {
 } from "@/lib/content-store";
 
 export async function GET() {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
   const content = await getStoreContent();
   return NextResponse.json(content);
 }
 
 export async function PUT(request: Request) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
   try {
     const body = (await request.json()) as Partial<StoreContent>;
     const current = await getStoreContent();
@@ -39,6 +44,8 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE() {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
   try {
     const defaults = await resetStoreContent();
     revalidatePath("/", "layout");

@@ -39,12 +39,35 @@ export const CURRENCY_LIST: CurrencyConfig[] = [
   CURRENCIES.GBP,
 ];
 
+export interface ExchangeRates {
+  ngnPerUSD: number;
+  ngnPerGBP: number;
+}
+
+export const DEFAULT_EXCHANGE_RATES: ExchangeRates = {
+  ngnPerUSD: 1550,
+  ngnPerGBP: 1950,
+};
+
 export const FREE_SHIPPING_THRESHOLD_NGN = 100000;
 export const FLAT_SHIPPING_NGN = 5000;
 
-export function formatPrice(amountNGN: number, currency: CurrencyCode): string {
+export function formatPrice(
+  amountNGN: number,
+  currency: CurrencyCode,
+  rates?: ExchangeRates
+): string {
   const config = CURRENCIES[currency];
-  const converted = amountNGN * config.rateFromNGN;
+  let rateFromNGN = config.rateFromNGN;
+  if (currency === "USD") {
+    const ngnPerUSD = rates?.ngnPerUSD ?? DEFAULT_EXCHANGE_RATES.ngnPerUSD;
+    rateFromNGN = ngnPerUSD > 0 ? 1 / ngnPerUSD : config.rateFromNGN;
+  } else if (currency === "GBP") {
+    const ngnPerGBP = rates?.ngnPerGBP ?? DEFAULT_EXCHANGE_RATES.ngnPerGBP;
+    rateFromNGN = ngnPerGBP > 0 ? 1 / ngnPerGBP : config.rateFromNGN;
+  }
+
+  const converted = amountNGN * rateFromNGN;
 
   return new Intl.NumberFormat(config.locale, {
     style: "currency",
