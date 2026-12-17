@@ -151,38 +151,6 @@
   padding-top: 6px;
 }
 
-.arrowBtn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 5;
-  width: 34px;
-  height: 34px;
-  border: 1px solid rgba(245, 243, 255, 0.3);
-  background: rgba(17, 7, 32, 0.44);
-  backdrop-filter: blur(6px);
-  color: rgba(255, 255, 255, 0.88);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  transition: var(--transition);
-}
-
-.arrowBtn:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--white);
-}
-
-.arrowPrev {
-  left: 10px;
-}
-
-.arrowNext {
-  right: 10px;
-}
-
 .controls {
   position: absolute;
   bottom: 16px;
@@ -276,19 +244,5 @@
 
   .desc {
     font-size: 15px;
-  }
-
-  .arrowBtn {
-    width: 44px;
-    height: 44px;
-    font-size: 16px;
-  }
-
-  .arrowPrev {
-    left: 24px;
-  }
-
-  .arrowNext {
-    right: 24px;
   }
 }

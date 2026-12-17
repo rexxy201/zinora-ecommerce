@@ -134,25 +134,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
       })}
 
       {slides.length > 1 && (
-        <>
-          <button
-            type="button"
-            className={`${styles.arrowBtn} ${styles.arrowPrev}`}
-            onClick={() => goTo(safeIndex - 1)}
-            aria-label="Previous hero slide"
-          >
-            ←
-          </button>
-          <button
-            type="button"
-            className={`${styles.arrowBtn} ${styles.arrowNext}`}
-            onClick={() => goTo(safeIndex + 1)}
-            aria-label="Next hero slide"
-          >
-            →
-          </button>
-
-          <div className={styles.controls}>
+        <div className={styles.controls}>
             {slides.map((slide, idx) => {
               const active = idx === safeIndex;
               const done = idx < safeIndex;
@@ -187,8 +169,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
             >
               {manualPaused ? "▶" : "❚❚"}
             </button>
-          </div>
-        </>
+        </div>
       )}
     </section>
   );
