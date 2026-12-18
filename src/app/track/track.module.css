@@ -1,0 +1,280 @@
+.page {
+  padding-top: 58px;
+  min-height: 80vh;
+  background: var(--white);
+}
+
+.banner {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 40px 0 34px;
+  text-align: center;
+}
+
+.eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.banner h1 {
+  font-size: clamp(28px, 5vw, 42px);
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.subtitle {
+  max-width: 500px;
+  margin: 0 auto;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.formCard {
+  max-width: 520px;
+  margin: 0 auto 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.field input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.error {
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.resultCard {
+  max-width: 760px;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  background: var(--white);
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.resultHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.orderBadge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.resultHeader h2 {
+  font-size: 24px;
+  color: var(--ink);
+}
+
+.meta {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.statusGroup {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.payBadge,
+.stagePill {
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.payBadge {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.stagePill {
+  background: var(--accent);
+  color: var(--white);
+}
+
+.cancelledBanner {
+  padding: 14px;
+  background: #fef2f2;
+  border: 1px solid rgba(180, 35, 24, 0.35);
+  color: var(--danger);
+  font-size: 13.5px;
+}
+
+.timeline {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.step {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  opacity: 0.55;
+}
+
+.stepDone {
+  opacity: 1;
+  background: var(--white);
+  border-color: var(--accent);
+}
+
+.stepCurrent {
+  background: var(--accent-soft);
+}
+
+.stepNum {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.stepDone .stepNum {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--white);
+}
+
+.stepLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.stepDesc {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.itemRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.itemLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.itemThumb {
+  position: relative;
+  width: 54px;
+  height: 68px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.itemName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.itemMeta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.totals {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.totals strong {
+  font-size: 18px;
+  margin-left: 8px;
+}
+
+@media (min-width: 769px) {
+  .timeline {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .page {
+    padding-top: 72px;
+  }
+}

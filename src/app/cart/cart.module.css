@@ -1,0 +1,274 @@
+.page {
+  padding-top: 108px;
+  padding-bottom: 96px;
+  min-height: 82vh;
+  background: var(--white);
+}
+
+.header {
+  margin-bottom: 36px;
+}
+
+.header h1 {
+  font-size: clamp(30px, 4vw, 42px);
+  color: var(--ink);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1.5fr 0.9fr;
+  gap: 48px;
+  align-items: start;
+}
+
+.itemsList {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.row {
+  display: flex;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.thumb {
+  position: relative;
+  width: 112px;
+  height: 146px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.rowInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.rowTitle {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rowMeta {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.rowControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.qtyBox {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.qtyBtn {
+  width: 32px;
+  height: 32px;
+  background: none;
+  border: none;
+  font-size: 16px;
+}
+
+.qtyVal {
+  min-width: 28px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.removeBtn {
+  background: none;
+  border: none;
+  color: var(--muted-light);
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+.removeBtn:hover {
+  color: var(--danger);
+}
+
+.rowPrice {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.summary {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.summary h2 {
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.summaryTotal {
+  display: flex;
+  justify-content: space-between;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.promoForm {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.promoInput {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--white);
+  font-size: 13px;
+}
+
+.promoBtn {
+  padding: 10px 16px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.promoApplied {
+  font-size: 12px;
+  color: var(--success);
+  font-weight: 500;
+}
+
+.checkoutForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.checkoutHeading {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.checkoutRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.checkoutInput {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--white);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.checkoutInput:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.checkoutError {
+  font-size: 12.5px;
+  color: var(--danger);
+}
+
+.orderTag {
+  display: inline-block;
+  padding: 5px 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.paymentNote {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.6;
+}
+
+.empty,
+.confirmed {
+  text-align: center;
+  max-width: 520px;
+  margin: 48px auto;
+  padding: 48px 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.empty h2,
+.confirmed h2 {
+  font-size: 28px;
+}
+
+.empty p,
+.confirmed p {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .checkoutRow {
+    grid-template-columns: 1fr;
+  }
+}

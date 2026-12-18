@@ -1,0 +1,413 @@
+.page {
+  padding-top: 58px;
+}
+
+.kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+/* 2. Quick Stories */
+.storiesSection {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--white);
+}
+
+.storiesTrack {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 2px 16px;
+}
+
+.storyItem {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 72px;
+  text-align: center;
+}
+
+.storyRing {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  padding: 3px;
+  border: 1.5px solid var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s var(--ease-kaira);
+}
+
+.storyItem:hover .storyRing {
+  transform: scale(1.06);
+}
+
+.storyThumb {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.storyLabel {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* 3. Collections */
+.collectionsSection {
+  padding: 52px 0;
+  background: var(--white);
+}
+
+.collectionsGrid {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0 -16px;
+  padding: 0 16px 4px;
+}
+
+.collectionCard {
+  flex: 0 0 76%;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  border: 1px solid var(--border);
+  transition: border-color 0.3s ease;
+}
+
+.collectionCard:hover {
+  border-color: var(--accent);
+}
+
+.collectionMedia {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+}
+
+.collectionBody {
+  padding: 18px 18px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--white);
+}
+
+.collectionTag {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.collectionBody h3 {
+  font-size: 22px;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+
+/* 4 & 7. Product Grids */
+.productsSection,
+.bestSellersSection {
+  padding: 48px 0 56px;
+  background: var(--white);
+}
+
+.rowHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.rowHeader h2 {
+  font-size: clamp(26px, 4vw, 38px);
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.productsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* 5. Service Highlights */
+.servicesSection {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 44px 0;
+}
+
+.servicesGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.serviceCard {
+  background: var(--white);
+  border: 1px solid var(--border);
+  padding: 22px 20px;
+}
+
+.serviceIcon {
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+.serviceCard h3 {
+  font-size: 17px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.serviceCard p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* 6. Atelier Split Feature */
+.aboutSection {
+  padding: 56px 0;
+  background: var(--white);
+}
+
+.aboutGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 36px;
+  align-items: center;
+}
+
+.aboutMediaCol {
+  position: relative;
+}
+
+.aboutImageWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--border);
+}
+
+.sealWrap {
+  position: absolute;
+  bottom: -24px;
+  right: 14px;
+  width: 108px;
+  height: 108px;
+  z-index: 4;
+}
+
+.sealSvg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 20px rgba(109, 40, 217, 0.14));
+}
+
+.aboutTextCol {
+  padding-top: 8px;
+}
+
+.aboutTextCol h2 {
+  font-size: clamp(28px, 4.2vw, 42px);
+  color: var(--ink);
+  line-height: 1.16;
+  margin-bottom: 18px;
+}
+
+.aboutLead {
+  font-size: 15.5px;
+  color: var(--ink-soft);
+  line-height: 1.75;
+  margin-bottom: 14px;
+}
+
+.aboutBody {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.75;
+  margin-bottom: 28px;
+}
+
+.aboutActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* 11. Contact Atelier */
+.contactSection {
+  padding: 56px 0;
+  background: var(--white);
+}
+
+.contactGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.contactInfo h2 {
+  font-size: clamp(26px, 4vw, 38px);
+  color: var(--ink);
+  line-height: 1.18;
+  margin-bottom: 14px;
+}
+
+.contactDesc {
+  font-size: 14.5px;
+  color: var(--muted);
+  line-height: 1.75;
+  margin-bottom: 24px;
+  max-width: 460px;
+}
+
+.contactDetails {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.contactDetails dt {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 3px;
+}
+
+.contactDetails dd {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.contactDetails a:hover {
+  color: var(--accent);
+}
+
+@media (min-width: 640px) {
+  .servicesGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+
+  .contactDetails {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 769px) {
+  .storiesTrack {
+    justify-content: center;
+    gap: 24px;
+    margin: 0;
+    padding: 4px 0;
+  }
+
+  .storyItem {
+    width: 84px;
+  }
+
+  .storyRing {
+    width: 76px;
+    height: 76px;
+  }
+
+  .collectionsSection {
+    padding: 84px 0;
+  }
+
+  .collectionsGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  .collectionCard {
+    flex: initial;
+  }
+
+  .productsSection,
+  .bestSellersSection {
+    padding: 72px 0;
+  }
+
+  .productsGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+  }
+
+  .servicesSection {
+    padding: 64px 0;
+  }
+
+  .servicesGrid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+
+  .aboutSection {
+    padding: 88px 0;
+  }
+
+  .aboutGrid {
+    grid-template-columns: 1fr 1.05fr;
+    gap: 56px;
+  }
+
+  .sealWrap {
+    width: 132px;
+    height: 132px;
+    bottom: -28px;
+    right: -28px;
+  }
+
+  .contactSection {
+    padding: 88px 0;
+  }
+
+  .contactGrid {
+    grid-template-columns: 1fr 1.1fr;
+    gap: 56px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page {
+    padding-top: 72px;
+  }
+}
