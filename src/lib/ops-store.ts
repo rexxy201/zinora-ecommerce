@@ -1,6 +1,19 @@
 import fs from "fs/promises";
 import path from "path";
-import type { CurrencyCode } from "./currency";
+import {
+  DEFAULT_BUSINESS_PROFILE,
+  type BusinessProfile,
+  type CurrencyCode,
+} from "./currency";
+export { DEFAULT_BUSINESS_PROFILE, type BusinessProfile };
+import {
+  isSupabaseConfigured,
+  sbDelete,
+  sbInsert,
+  sbPatch,
+  sbSelect,
+  sbUpsert,
+} from "./supabase";
 
 export type OrderStatus =
   | "Pending"
@@ -8,6 +21,12 @@ export type OrderStatus =
   | "Shipped"
   | "Delivered"
   | "Cancelled";
+
+export type PaymentStatus =
+  | "Unpaid"
+  | "Pending Payment"
+  | "Paid"
+  | "Refunded";
 
 export interface OrderItem {
   slug: string;
@@ -37,6 +56,9 @@ export interface OrderRecord {
   shippingNGN: number;
   totalNGN: number;
   status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  paymentProvider?: "Paystack" | "Manual";
+  paymentReference?: string;
 }
 
 export type InquiryStatus = "New" | "Replied" | "Archived";
@@ -71,6 +93,7 @@ export interface StoreSettings {
   ngnPerUSD: number;
   ngnPerGBP: number;
   promoCodes: PromoCode[];
+  business: BusinessProfile;
 }
 
 export interface AdminOpsData {
@@ -99,6 +122,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
       description: "15% private list VIP discount",
     },
   ],
+  business: DEFAULT_BUSINESS_PROFILE,
 };
 
 function daysAgoIso(daysAgo: number, hoursOffset = 10): string {
@@ -137,6 +161,9 @@ export function getDefaultOpsData(): AdminOpsData {
         shippingNGN: 0,
         totalNGN: 170000,
         status: "Shipped",
+        paymentStatus: "Paid",
+        paymentProvider: "Paystack",
+        paymentReference: "ZNR-8041",
       },
       {
         id: "ZNR-8040",
@@ -165,6 +192,9 @@ export function getDefaultOpsData(): AdminOpsData {
         shippingNGN: 0,
         totalNGN: 130500,
         status: "Tailoring",
+        paymentStatus: "Paid",
+        paymentProvider: "Paystack",
+        paymentReference: "ZNR-8040",
       },
       {
         id: "ZNR-8039",
@@ -192,6 +222,9 @@ export function getDefaultOpsData(): AdminOpsData {
         shippingNGN: 0,
         totalNGN: 184000,
         status: "Delivered",
+        paymentStatus: "Paid",
+        paymentProvider: "Paystack",
+        paymentReference: "ZNR-8039",
       },
       {
         id: "ZNR-8038",
@@ -219,6 +252,8 @@ export function getDefaultOpsData(): AdminOpsData {
         shippingNGN: 0,
         totalNGN: 115000,
         status: "Delivered",
+        paymentStatus: "Paid",
+        paymentProvider: "Manual",
       },
       {
         id: "ZNR-8037",
@@ -256,6 +291,9 @@ export function getDefaultOpsData(): AdminOpsData {
         shippingNGN: 0,
         totalNGN: 173000,
         status: "Pending",
+        paymentStatus: "Pending Payment",
+        paymentProvider: "Paystack",
+        paymentReference: "ZNR-8037",
       },
     ],
     inquiries: [
@@ -307,28 +345,180 @@ export function getDefaultOpsData(): AdminOpsData {
 const DATA_DIR = path.join(process.cwd(), "data");
 const OPS_FILE = path.join(DATA_DIR, "admin-ops.json");
 
+interface SbOrderRow {
+  id: string;
+  created_at: string;
+  customer_name: string;
+  email: string;
+  phone: string;
+  city: string;
+  country: string;
+  address: string;
+  notes?: string | null;
+  currency: CurrencyCode;
+  items: OrderItem[];
+  subtotal_ngn: number;
+  discount_ngn: number;
+  promo_code?: string | null;
+  shipping_ngn: number;
+  total_ngn: number;
+  status: OrderStatus;
+  payment_status?: PaymentStatus;
+  payment_provider?: "Paystack" | "Manual" | null;
+  payment_reference?: string | null;
+}
+
+interface SbInquiryRow {
+  id: string;
+  created_at: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: InquiryStatus;
+}
+
+interface SbSubscriberRow {
+  id: string;
+  email: string;
+  subscribed_at: string;
+  source: string;
+}
+
+function mapSbOrder(row: SbOrderRow): OrderRecord {
+  return {
+    id: row.id,
+    createdAt: row.created_at,
+    customerName: row.customer_name,
+    email: row.email,
+    phone: row.phone,
+    city: row.city,
+    country: row.country,
+    address: row.address,
+    notes: row.notes || undefined,
+    currency: row.currency,
+    items: Array.isArray(row.items) ? row.items : [],
+    subtotalNGN: row.subtotal_ngn,
+    discountNGN: row.discount_ngn,
+    promoCode: row.promo_code || undefined,
+    shippingNGN: row.shipping_ngn,
+    totalNGN: row.total_ngn,
+    status: row.status,
+    paymentStatus: row.payment_status || "Unpaid",
+    paymentProvider: row.payment_provider || undefined,
+    paymentReference: row.payment_reference || undefined,
+  };
+}
+
+function toSbOrderRow(order: OrderRecord): Record<string, unknown> {
+  return {
+    id: order.id,
+    created_at: order.createdAt,
+    customer_name: order.customerName,
+    email: order.email,
+    phone: order.phone,
+    city: order.city,
+    country: order.country,
+    address: order.address,
+    notes: order.notes ?? null,
+    currency: order.currency,
+    items: order.items,
+    subtotal_ngn: order.subtotalNGN,
+    discount_ngn: order.discountNGN,
+    promo_code: order.promoCode ?? null,
+    shipping_ngn: order.shippingNGN,
+    total_ngn: order.totalNGN,
+    status: order.status,
+    payment_status: order.paymentStatus,
+    payment_provider: order.paymentProvider ?? null,
+    payment_reference: order.paymentReference ?? null,
+  };
+}
+
+function normalizeSettings(raw?: Partial<StoreSettings>): StoreSettings {
+  if (!raw) return DEFAULT_STORE_SETTINGS;
+  return {
+    ...DEFAULT_STORE_SETTINGS,
+    ...raw,
+    promoCodes: Array.isArray(raw.promoCodes)
+      ? raw.promoCodes
+      : DEFAULT_STORE_SETTINGS.promoCodes,
+    business: raw.business
+      ? { ...DEFAULT_BUSINESS_PROFILE, ...raw.business }
+      : DEFAULT_BUSINESS_PROFILE,
+  };
+}
+
+function normalizeOrder(raw: OrderRecord): OrderRecord {
+  return {
+    ...raw,
+    paymentStatus:
+      raw.paymentStatus ||
+      (raw.status === "Delivered" || raw.status === "Shipped"
+        ? "Paid"
+        : "Unpaid"),
+  };
+}
+
 export async function getOpsData(): Promise<AdminOpsData> {
   const defaults = getDefaultOpsData();
+
+  if (isSupabaseConfigured()) {
+    try {
+      const [orderRows, inquiryRows, subRows, stateRows] = await Promise.all([
+        sbSelect<SbOrderRow>("zinora_orders", "select=*&order=created_at.desc"),
+        sbSelect<SbInquiryRow>(
+          "zinora_inquiries",
+          "select=*&order=created_at.desc"
+        ),
+        sbSelect<SbSubscriberRow>(
+          "zinora_subscribers",
+          "select=*&order=subscribed_at.desc"
+        ),
+        sbSelect<{ value: Partial<StoreSettings> }>(
+          "zinora_store_state",
+          "key=eq.settings&select=value"
+        ),
+      ]);
+
+      return {
+        orders: orderRows.map(mapSbOrder),
+        inquiries: inquiryRows.map((i) => ({
+          id: i.id,
+          createdAt: i.created_at,
+          name: i.name,
+          email: i.email,
+          subject: i.subject,
+          message: i.message,
+          status: i.status,
+        })),
+        subscribers: subRows.map((s) => ({
+          id: s.id,
+          email: s.email,
+          subscribedAt: s.subscribed_at,
+          source: s.source,
+        })),
+        settings: normalizeSettings(stateRows[0]?.value),
+      };
+    } catch {
+      return defaults;
+    }
+  }
+
   try {
     const raw = await fs.readFile(OPS_FILE, "utf-8");
     const parsed = JSON.parse(raw) as Partial<AdminOpsData>;
     return {
-      orders: Array.isArray(parsed.orders) ? parsed.orders : defaults.orders,
+      orders: Array.isArray(parsed.orders)
+        ? parsed.orders.map(normalizeOrder)
+        : defaults.orders,
       inquiries: Array.isArray(parsed.inquiries)
         ? parsed.inquiries
         : defaults.inquiries,
       subscribers: Array.isArray(parsed.subscribers)
         ? parsed.subscribers
         : defaults.subscribers,
-      settings: parsed.settings
-        ? {
-            ...defaults.settings,
-            ...parsed.settings,
-            promoCodes: Array.isArray(parsed.settings.promoCodes)
-              ? parsed.settings.promoCodes
-              : defaults.settings.promoCodes,
-          }
-        : defaults.settings,
+      settings: normalizeSettings(parsed.settings),
     };
   } catch {
     return defaults;
@@ -353,44 +543,71 @@ export async function validatePromoCode(
 }
 
 export async function createOrder(
-  input: Omit<OrderRecord, "id" | "createdAt" | "status">
+  input: Omit<OrderRecord, "id" | "createdAt" | "status"> & {
+    status?: OrderStatus;
+  }
 ): Promise<OrderRecord> {
   const data = await getOpsData();
-  const nextSeq =
-    8042 +
-    data.orders.filter((o) => !o.id.startsWith("ZNR-803") && o.id !== "ZNR-8040" && o.id !== "ZNR-8041").length;
+  const seq = 8042 + data.orders.length;
+  let id = `ZNR-${seq}`;
+  if (data.orders.some((o) => o.id === id)) {
+    id = `ZNR-${Date.now().toString().slice(-5)}`;
+  }
+
   const order: OrderRecord = {
     ...input,
-    id: `ZNR-${nextSeq}-${Math.floor(10 + Math.random() * 89)}`.replace(
-      /ZNR-(\d+)-\d+/,
-      (_, n) => {
-        const exists = data.orders.some((o) => o.id === `ZNR-${n}`);
-        return exists
-          ? `ZNR-${Date.now().toString().slice(-4)}`
-          : `ZNR-${n}`;
-      }
-    ),
+    id,
     createdAt: new Date().toISOString(),
-    status: "Pending",
+    status: input.status || "Pending",
+    paymentStatus: input.paymentStatus || "Unpaid",
+    paymentReference: input.paymentReference || id,
   };
+
+  if (isSupabaseConfigured()) {
+    await sbInsert("zinora_orders", toSbOrderRow(order));
+    return order;
+  }
+
   data.orders.unshift(order);
   await saveOpsData(data);
   return order;
 }
 
-export async function updateOrderStatus(
+export async function updateOrderRecord(
   id: string,
-  status: OrderStatus,
-  notes?: string
+  patch: {
+    status?: OrderStatus;
+    paymentStatus?: PaymentStatus;
+    notes?: string;
+  }
 ): Promise<OrderRecord | null> {
+  if (isSupabaseConfigured()) {
+    const existing = await sbSelect<SbOrderRow>(
+      "zinora_orders",
+      `id=eq.${encodeURIComponent(id)}&select=*`
+    );
+    if (!existing[0]) return null;
+    const sbPatchBody: Record<string, unknown> = {};
+    if (patch.status) sbPatchBody.status = patch.status;
+    if (patch.paymentStatus) sbPatchBody.payment_status = patch.paymentStatus;
+    if (typeof patch.notes === "string") sbPatchBody.notes = patch.notes;
+    await sbPatch("zinora_orders", `id=eq.${encodeURIComponent(id)}`, sbPatchBody);
+    const updatedRows = await sbSelect<SbOrderRow>(
+      "zinora_orders",
+      `id=eq.${encodeURIComponent(id)}&select=*`
+    );
+    return updatedRows[0] ? mapSbOrder(updatedRows[0]) : null;
+  }
+
   const data = await getOpsData();
   let updated: OrderRecord | null = null;
   data.orders = data.orders.map((order) => {
     if (order.id !== id) return order;
     updated = {
       ...order,
-      status,
-      ...(typeof notes === "string" ? { notes } : {}),
+      ...(patch.status ? { status: patch.status } : {}),
+      ...(patch.paymentStatus ? { paymentStatus: patch.paymentStatus } : {}),
+      ...(typeof patch.notes === "string" ? { notes: patch.notes } : {}),
     };
     return updated;
   });
@@ -399,7 +616,90 @@ export async function updateOrderStatus(
   return updated;
 }
 
+export async function updateOrderStatus(
+  id: string,
+  status: OrderStatus,
+  notes?: string
+): Promise<OrderRecord | null> {
+  return updateOrderRecord(id, { status, notes });
+}
+
+export async function markOrderPaid(
+  referenceOrId: string,
+  provider: "Paystack" | "Manual" = "Paystack"
+): Promise<{ order: OrderRecord | null; newlyPaid: boolean }> {
+  const target = referenceOrId.trim();
+  if (!target) return { order: null, newlyPaid: false };
+
+  const data = await getOpsData();
+  const found = data.orders.find(
+    (o) =>
+      o.id.toLowerCase() === target.toLowerCase() ||
+      (o.paymentReference &&
+        o.paymentReference.toLowerCase() === target.toLowerCase())
+  );
+  if (!found) return { order: null, newlyPaid: false };
+
+  if (found.paymentStatus === "Paid") {
+    return { order: found, newlyPaid: false };
+  }
+
+  const nextStatus: OrderStatus =
+    found.status === "Pending" ? "Tailoring" : found.status;
+
+  if (isSupabaseConfigured()) {
+    await sbPatch("zinora_orders", `id=eq.${encodeURIComponent(found.id)}`, {
+      payment_status: "Paid",
+      payment_provider: provider,
+      payment_reference: target,
+      status: nextStatus,
+    });
+    const refreshed: OrderRecord = {
+      ...found,
+      paymentStatus: "Paid",
+      paymentProvider: provider,
+      paymentReference: target,
+      status: nextStatus,
+    };
+    return { order: refreshed, newlyPaid: true };
+  }
+
+  const updatedOrder: OrderRecord = {
+    ...found,
+    paymentStatus: "Paid",
+    paymentProvider: provider,
+    paymentReference: target,
+    status: nextStatus,
+  };
+  data.orders = data.orders.map((o) =>
+    o.id === found.id ? updatedOrder : o
+  );
+  await saveOpsData(data);
+  return { order: updatedOrder, newlyPaid: true };
+}
+
+export async function findOrderForTracking(
+  orderId: string,
+  email: string
+): Promise<OrderRecord | null> {
+  const idClean = orderId.trim().toLowerCase();
+  const emailClean = email.trim().toLowerCase();
+  if (!idClean || !emailClean) return null;
+
+  const data = await getOpsData();
+  const found = data.orders.find(
+    (o) =>
+      o.id.toLowerCase() === idClean &&
+      o.email.toLowerCase() === emailClean
+  );
+  return found || null;
+}
+
 export async function deleteOrder(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    await sbDelete("zinora_orders", `id=eq.${encodeURIComponent(id)}`);
+    return true;
+  }
   const data = await getOpsData();
   const next = data.orders.filter((o) => o.id !== id);
   if (next.length === data.orders.length) return false;
@@ -414,7 +714,6 @@ export async function createInquiry(input: {
   subject: string;
   message: string;
 }): Promise<ContactInquiry> {
-  const data = await getOpsData();
   const inquiry: ContactInquiry = {
     id: `INQ-${Date.now().toString().slice(-5)}`,
     createdAt: new Date().toISOString(),
@@ -424,6 +723,21 @@ export async function createInquiry(input: {
     message: input.message,
     status: "New",
   };
+
+  if (isSupabaseConfigured()) {
+    await sbInsert("zinora_inquiries", {
+      id: inquiry.id,
+      created_at: inquiry.createdAt,
+      name: inquiry.name,
+      email: inquiry.email,
+      subject: inquiry.subject,
+      message: inquiry.message,
+      status: inquiry.status,
+    });
+    return inquiry;
+  }
+
+  const data = await getOpsData();
   data.inquiries.unshift(inquiry);
   await saveOpsData(data);
   return inquiry;
@@ -433,6 +747,26 @@ export async function updateInquiryStatus(
   id: string,
   status: InquiryStatus
 ): Promise<ContactInquiry | null> {
+  if (isSupabaseConfigured()) {
+    await sbPatch("zinora_inquiries", `id=eq.${encodeURIComponent(id)}`, {
+      status,
+    });
+    const rows = await sbSelect<SbInquiryRow>(
+      "zinora_inquiries",
+      `id=eq.${encodeURIComponent(id)}&select=*`
+    );
+    if (!rows[0]) return null;
+    return {
+      id: rows[0].id,
+      createdAt: rows[0].created_at,
+      name: rows[0].name,
+      email: rows[0].email,
+      subject: rows[0].subject,
+      message: rows[0].message,
+      status: rows[0].status,
+    };
+  }
+
   const data = await getOpsData();
   let updated: ContactInquiry | null = null;
   data.inquiries = data.inquiries.map((inq) => {
@@ -446,6 +780,10 @@ export async function updateInquiryStatus(
 }
 
 export async function deleteInquiry(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    await sbDelete("zinora_inquiries", `id=eq.${encodeURIComponent(id)}`);
+    return true;
+  }
   const data = await getOpsData();
   const next = data.inquiries.filter((i) => i.id !== id);
   if (next.length === data.inquiries.length) return false;
@@ -472,12 +810,27 @@ export async function addSubscriber(
     subscribedAt: new Date().toISOString(),
     source,
   };
+
+  if (isSupabaseConfigured()) {
+    await sbInsert("zinora_subscribers", {
+      id: subscriber.id,
+      email: subscriber.email,
+      subscribed_at: subscriber.subscribedAt,
+      source: subscriber.source,
+    });
+    return { subscriber, alreadySubscribed: false };
+  }
+
   data.subscribers.unshift(subscriber);
   await saveOpsData(data);
   return { subscriber, alreadySubscribed: false };
 }
 
 export async function deleteSubscriber(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    await sbDelete("zinora_subscribers", `id=eq.${encodeURIComponent(id)}`);
+    return true;
+  }
   const data = await getOpsData();
   const next = data.subscribers.filter((s) => s.id !== id);
   if (next.length === data.subscribers.length) return false;
@@ -490,13 +843,48 @@ export async function updateStoreSettings(
   patch: Partial<StoreSettings>
 ): Promise<StoreSettings> {
   const data = await getOpsData();
-  data.settings = {
+  const merged = normalizeSettings({
     ...data.settings,
     ...patch,
     promoCodes: Array.isArray(patch.promoCodes)
       ? patch.promoCodes
       : data.settings.promoCodes,
-  };
+    business: patch.business
+      ? { ...data.settings.business, ...patch.business }
+      : data.settings.business,
+  });
+
+  if (isSupabaseConfigured()) {
+    await sbUpsert("zinora_store_state", {
+      key: "settings",
+      value: merged,
+      updated_at: new Date().toISOString(),
+    });
+    return merged;
+  }
+
+  data.settings = merged;
   await saveOpsData(data);
-  return data.settings;
+  return merged;
+}
+
+export async function clearDemoOpsData(): Promise<AdminOpsData> {
+  const current = await getOpsData();
+  const cleared: AdminOpsData = {
+    orders: [],
+    inquiries: [],
+    subscribers: current.subscribers,
+    settings: current.settings,
+  };
+
+  if (isSupabaseConfigured()) {
+    await Promise.all([
+      sbDelete("zinora_orders", "id=not.is.null"),
+      sbDelete("zinora_inquiries", "id=not.is.null"),
+    ]);
+    return cleared;
+  }
+
+  await saveOpsData(cleared);
+  return cleared;
 }

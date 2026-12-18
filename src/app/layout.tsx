@@ -23,7 +23,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const siteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://zinorafits.com"
+).replace(/\/+$/, "");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Zinora Fits — Affordable Luxury African Fashion",
     template: "%s | Zinora Fits",
@@ -31,6 +36,21 @@ export const metadata: Metadata = {
   description:
     "Elevated African fashion for men, women, and children. Handcrafted in Lagos, Nigeria — where heritage meets modern elegance.",
   manifest: "/manifest.webmanifest",
+  openGraph: {
+    type: "website",
+    siteName: "Zinora Fits",
+    title: "Zinora Fits — Affordable Luxury African Fashion",
+    description:
+      "Contemporary Nigerian tailoring, silk boubous, senator kaftans, and children's heritage wear handcrafted in Lagos.",
+    images: [{ url: "/images/women-boubou.jpg", alt: "Zinora Fits Editorial" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Zinora Fits — Lagos Bespoke Tailoring",
+    description:
+      "Elevated African fashion for men, women, and children handcrafted in Lagos, Nigeria.",
+    images: ["/images/women-boubou.jpg"],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",

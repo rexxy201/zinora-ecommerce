@@ -246,6 +246,26 @@ export default function MobileBottomNav() {
               </li>
               <li>
                 <Link
+                  href="/track"
+                  className={styles.sheetLink}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <span>Track My Order</span>
+                  <span>→</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/policies"
+                  className={styles.sheetLink}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <span>Shipping &amp; Policies</span>
+                  <span>→</span>
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/admin"
                   className={styles.sheetLink}
                   onClick={() => setMenuOpen(false)}

@@ -2,16 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useStore } from "@/context/StoreContext";
 import styles from "./Footer.module.css";
 
 type AccordionSection = "shop" | "house" | "contact";
 
 export default function Footer() {
+  const { storeSettings } = useStore();
+  const { business } = storeSettings;
   const [openSection, setOpenSection] = useState<AccordionSection | null>(null);
 
   const toggleSection = (section: AccordionSection) => {
     setOpenSection((prev) => (prev === section ? null : section));
   };
+
+  const telHref = `tel:${business.phoneDisplay.replace(/[^+\d]/g, "")}`;
 
   return (
     <footer className={styles.footer}>
@@ -28,42 +33,50 @@ export default function Footer() {
               Lagos for clients worldwide.
             </p>
             <div className={styles.socials} aria-label="Social Media">
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className={styles.socialLink}
-              >
-                IG
-              </a>
-              <a
-                href="https://tiktok.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="TikTok"
-                className={styles.socialLink}
-              >
-                TK
-              </a>
-              <a
-                href="https://x.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="X"
-                className={styles.socialLink}
-              >
-                X
-              </a>
-              <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Facebook"
-                className={styles.socialLink}
-              >
-                FB
-              </a>
+              {business.instagramUrl && (
+                <a
+                  href={business.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  className={styles.socialLink}
+                >
+                  IG
+                </a>
+              )}
+              {business.tiktokUrl && (
+                <a
+                  href={business.tiktokUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="TikTok"
+                  className={styles.socialLink}
+                >
+                  TK
+                </a>
+              )}
+              {business.xUrl && (
+                <a
+                  href={business.xUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="X"
+                  className={styles.socialLink}
+                >
+                  X
+                </a>
+              )}
+              {business.facebookUrl && (
+                <a
+                  href={business.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  className={styles.socialLink}
+                >
+                  FB
+                </a>
+              )}
             </div>
           </div>
 
@@ -111,10 +124,10 @@ export default function Footer() {
                 openSection === "house" ? styles.colLinksOpen : ""
               }`}
             >
+              <Link href="/track">Track My Order</Link>
+              <Link href="/policies">Shipping &amp; Policies</Link>
               <Link href="/#about">Our Story</Link>
               <Link href="/#gallery">The Gallery</Link>
-              <Link href="/#contact">Contact Atelier</Link>
-              <Link href="/cart">Shopping Bag</Link>
               <Link href="/admin">Admin Studio</Link>
             </div>
           </div>
@@ -137,14 +150,14 @@ export default function Footer() {
                 openSection === "contact" ? styles.colLinksOpen : ""
               }`}
             >
-              <a href="mailto:hello@zinorafits.com">hello@zinorafits.com</a>
+              <a href={`mailto:${business.brandEmail}`}>
+                {business.brandEmail}
+              </a>
               <span className={styles.staticLine}>
-                Victoria Island, Lagos, Nigeria
+                {business.studioAddress}
               </span>
-              <a href="tel:+234800946672">+234 800 ZINORA</a>
-              <span className={styles.staticLine}>
-                Mon &ndash; Sat: 9AM &ndash; 6PM WAT
-              </span>
+              <a href={telHref}>{business.phoneDisplay}</a>
+              <span className={styles.staticLine}>{business.atelierHours}</span>
             </div>
           </div>
         </div>

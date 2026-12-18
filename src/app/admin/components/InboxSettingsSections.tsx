@@ -242,17 +242,29 @@ export function InboxSection({
   );
 }
 
+export interface AdminIntegrationsStatus {
+  supabase: boolean;
+  paystackMode: "live" | "test" | "unconfigured";
+  email: boolean;
+  customPasscode: boolean;
+}
+
 interface SettingsSectionProps {
   settings: StoreSettings;
+  integrations: AdminIntegrationsStatus;
   onSaveSettings: (next: StoreSettings) => Promise<void>;
+  onClearDemoData: () => Promise<void>;
 }
 
 export function SettingsSection({
   settings,
+  integrations,
   onSaveSettings,
+  onClearDemoData,
 }: SettingsSectionProps) {
   const [draft, setDraft] = useState<StoreSettings>(settings);
   const [saving, setSaving] = useState(false);
+  const [clearing, setClearing] = useState(false);
 
   const [newPromoCode, setNewPromoCode] = useState("");
   const [newPromoPercent, setNewPromoPercent] = useState("10");
@@ -290,13 +302,29 @@ export function SettingsSection({
     setNewPromoDesc("");
   };
 
+  const handleClearDemo = async () => {
+    if (
+      !window.confirm(
+        "Remove all current sample orders and client inquiries so your store starts clean for launch? Store settings, products, and newsletter subscribers stay intact."
+      )
+    ) {
+      return;
+    }
+    setClearing(true);
+    try {
+      await onClearDemoData();
+    } finally {
+      setClearing(false);
+    }
+  };
+
   return (
     <form onSubmit={handleSave} className={styles.listStack}>
       <div className={styles.sectionHeadRow}>
         <div>
-          <span className={styles.kicker}>Commerce Rules &amp; Rates</span>
+          <span className={styles.kicker}>Commerce Rules, Atelier Info &amp; Stack</span>
           <h2 className={styles.sectionHeading}>
-            Store Settings, Shipping &amp; Promo Codes
+            Store Settings &amp; Production Controls
           </h2>
         </div>
 
@@ -309,6 +337,104 @@ export function SettingsSection({
         </button>
       </div>
 
+      {/* Production Integrations Health */}
+      <div className={styles.panelCard}>
+        <div className={styles.panelHeader}>
+          <h3>Production Integrations Status</h3>
+          <span style={{ fontSize: "12px", color: "var(--muted)" }}>
+            Configure keys in environment variables (.env.example)
+          </span>
+        </div>
+
+        <div className={styles.kpiGrid}>
+          <div
+            style={{
+              padding: "12px",
+              border: "1px solid var(--border)",
+              background: "var(--surface)",
+            }}
+          >
+            <div className={styles.kpiLabel}>Database &amp; Storage</div>
+            <strong
+              style={{
+                fontSize: "13px",
+                color: integrations.supabase
+                  ? "var(--success)"
+                  : "var(--accent)",
+              }}
+            >
+              {integrations.supabase ? "Supabase Active" : "Local JSON Fallback"}
+            </strong>
+          </div>
+
+          <div
+            style={{
+              padding: "12px",
+              border: "1px solid var(--border)",
+              background: "var(--surface)",
+            }}
+          >
+            <div className={styles.kpiLabel}>Paystack Payments</div>
+            <strong
+              style={{
+                fontSize: "13px",
+                color:
+                  integrations.paystackMode === "unconfigured"
+                    ? "var(--muted)"
+                    : "var(--success)",
+              }}
+            >
+              {integrations.paystackMode === "live"
+                ? "Live Keys Active"
+                : integrations.paystackMode === "test"
+                  ? "Test Keys Active"
+                  : "Manual Order Mode"}
+            </strong>
+          </div>
+
+          <div
+            style={{
+              padding: "12px",
+              border: "1px solid var(--border)",
+              background: "var(--surface)",
+            }}
+          >
+            <div className={styles.kpiLabel}>Resend Emails</div>
+            <strong
+              style={{
+                fontSize: "13px",
+                color: integrations.email ? "var(--success)" : "var(--muted)",
+              }}
+            >
+              {integrations.email ? "Connected" : "Not Configured"}
+            </strong>
+          </div>
+
+          <div
+            style={{
+              padding: "12px",
+              border: "1px solid var(--border)",
+              background: "var(--surface)",
+            }}
+          >
+            <div className={styles.kpiLabel}>Admin Auth Secret</div>
+            <strong
+              style={{
+                fontSize: "13px",
+                color: integrations.customPasscode
+                  ? "var(--success)"
+                  : "var(--accent)",
+              }}
+            >
+              {integrations.customPasscode
+                ? "Custom Passcode Set"
+                : "Using Default (ZINORA2026)"}
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      {/* Exchange Rates & Shipping */}
       <div className={styles.overviewSplit}>
         <div className={styles.panelCard}>
           <div className={styles.panelHeader}>
@@ -409,6 +535,144 @@ export function SettingsSection({
                 }
               />
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Business Contact, WhatsApp & Social Links */}
+      <div className={styles.panelCard}>
+        <div className={styles.panelHeader}>
+          <h3>Atelier Contact, WhatsApp Concierge &amp; Socials</h3>
+        </div>
+
+        <div className={styles.newGrid}>
+          <div className={styles.field}>
+            <label>Brand Email</label>
+            <input
+              type="email"
+              required
+              value={draft.business.brandEmail}
+              onChange={(e) =>
+                setDraft((d) => ({
+                  ...d,
+                  business: { ...d.business, brandEmail: e.target.value },
+                }))
+              }
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label>Concierge Phone Display</label>
+            <input
+              type="text"
+              required
+              value={draft.business.phoneDisplay}
+              onChange={(e) =>
+                setDraft((d) => ({
+                  ...d,
+                  business: { ...d.business, phoneDisplay: e.target.value },
+                }))
+              }
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label>WhatsApp Digits (no +)</label>
+            <input
+              type="text"
+              placeholder="234800946672"
+              value={draft.business.whatsappNumber}
+              onChange={(e) =>
+                setDraft((d) => ({
+                  ...d,
+                  business: { ...d.business, whatsappNumber: e.target.value },
+                }))
+              }
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label>Studio Address</label>
+            <input
+              type="text"
+              value={draft.business.studioAddress}
+              onChange={(e) =>
+                setDraft((d) => ({
+                  ...d,
+                  business: { ...d.business, studioAddress: e.target.value },
+                }))
+              }
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label>Atelier Hours</label>
+            <input
+              type="text"
+              value={draft.business.atelierHours}
+              onChange={(e) =>
+                setDraft((d) => ({
+                  ...d,
+                  business: { ...d.business, atelierHours: e.target.value },
+                }))
+              }
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label>Instagram URL</label>
+            <input
+              type="url"
+              value={draft.business.instagramUrl}
+              onChange={(e) =>
+                setDraft((d) => ({
+                  ...d,
+                  business: { ...d.business, instagramUrl: e.target.value },
+                }))
+              }
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label>TikTok URL</label>
+            <input
+              type="url"
+              value={draft.business.tiktokUrl}
+              onChange={(e) =>
+                setDraft((d) => ({
+                  ...d,
+                  business: { ...d.business, tiktokUrl: e.target.value },
+                }))
+              }
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label>X (Twitter) URL</label>
+            <input
+              type="url"
+              value={draft.business.xUrl}
+              onChange={(e) =>
+                setDraft((d) => ({
+                  ...d,
+                  business: { ...d.business, xUrl: e.target.value },
+                }))
+              }
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label>Facebook URL</label>
+            <input
+              type="url"
+              value={draft.business.facebookUrl}
+              onChange={(e) =>
+                setDraft((d) => ({
+                  ...d,
+                  business: { ...d.business, facebookUrl: e.target.value },
+                }))
+              }
+            />
           </div>
         </div>
       </div>
@@ -523,6 +787,38 @@ export function SettingsSection({
             style={{ height: "38px" }}
           >
             + Add Code
+          </button>
+        </div>
+      </div>
+
+      {/* Go-Live Controls */}
+      <div className={styles.panelCard}>
+        <div className={styles.panelHeader}>
+          <h3>Go-Live Launch Controls</h3>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+          }}
+        >
+          <p style={{ fontSize: "13px", color: "var(--muted)", maxWidth: "560px" }}>
+            Ready to launch for real customers? Clear the sample demo orders and
+            inquiries while keeping your products, hero slides, business settings,
+            and promo codes intact.
+          </p>
+          <button
+            type="button"
+            disabled={clearing}
+            onClick={handleClearDemo}
+            className={styles.dangerBtn}
+          >
+            {clearing
+              ? "Clearing..."
+              : "Clear Demo Orders & Inquiries"}
           </button>
         </div>
       </div>

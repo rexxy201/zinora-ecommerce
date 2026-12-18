@@ -4,7 +4,8 @@ import {
   deleteOrder,
   getOpsData,
   OrderStatus,
-  updateOrderStatus,
+  PaymentStatus,
+  updateOrderRecord,
 } from "@/lib/ops-store";
 
 const VALID_STATUSES: OrderStatus[] = [
@@ -13,6 +14,13 @@ const VALID_STATUSES: OrderStatus[] = [
   "Shipped",
   "Delivered",
   "Cancelled",
+];
+
+const VALID_PAYMENT_STATUSES: PaymentStatus[] = [
+  "Unpaid",
+  "Pending Payment",
+  "Paid",
+  "Refunded",
 ];
 
 export async function GET() {
@@ -29,16 +37,47 @@ export async function PATCH(request: Request) {
     const body = (await request.json()) as {
       id?: string;
       status?: OrderStatus;
+      paymentStatus?: PaymentStatus;
       notes?: string;
     };
-    if (!body.id || !body.status || !VALID_STATUSES.includes(body.status)) {
+
+    if (!body.id) {
       return NextResponse.json(
-        { error: "Valid order id and status are required." },
+        { error: "Order id is required." },
         { status: 400 }
       );
     }
 
-    const updated = await updateOrderStatus(body.id, body.status, body.notes);
+    if (body.status && !VALID_STATUSES.includes(body.status)) {
+      return NextResponse.json(
+        { error: "Invalid fulfillment status." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      body.paymentStatus &&
+      !VALID_PAYMENT_STATUSES.includes(body.paymentStatus)
+    ) {
+      return NextResponse.json(
+        { error: "Invalid payment status." },
+        { status: 400 }
+      );
+    }
+
+    if (!body.status && !body.paymentStatus && typeof body.notes !== "string") {
+      return NextResponse.json(
+        { error: "At least one update field is required." },
+        { status: 400 }
+      );
+    }
+
+    const updated = await updateOrderRecord(body.id, {
+      status: body.status,
+      paymentStatus: body.paymentStatus,
+      notes: body.notes,
+    });
+
     if (!updated) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }

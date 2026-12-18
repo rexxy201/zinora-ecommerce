@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createInquiry } from "@/lib/ops-store";
+import { sendInquiryAlertEmail } from "@/lib/email";
+import { createInquiry, getOpsData } from "@/lib/ops-store";
 
 export async function POST(request: Request) {
   try {
@@ -22,7 +23,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const inquiry = await createInquiry({ name, email, subject, message });
+    const [inquiry, ops] = await Promise.all([
+      createInquiry({ name, email, subject, message }),
+      getOpsData(),
+    ]);
+
+    void sendInquiryAlertEmail(inquiry, ops.settings.business);
     return NextResponse.json({ inquiry }, { status: 201 });
   } catch {
     return NextResponse.json(

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getStoreContent } from "@/lib/content-store";
+import { getOpsData } from "@/lib/ops-store";
 import HeroSlider from "@/components/HeroSlider";
 import ProductCard from "@/components/ProductCard";
 import TestimonialSlider from "@/components/TestimonialSlider";
@@ -12,8 +13,9 @@ import styles from "./page.module.css";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const { heroSlides, collections, about, products, gallery } =
-    await getStoreContent();
+  const [{ heroSlides, collections, about, products, gallery }, ops] =
+    await Promise.all([getStoreContent(), getOpsData()]);
+  const { business } = ops.settings;
 
   const menCol = collections.find((c) => c.id === "men");
   const womenCol = collections.find((c) => c.id === "women");
@@ -378,27 +380,44 @@ export default async function HomePage() {
               <dl className={styles.contactDetails}>
                 <div>
                   <dt>Studio</dt>
-                  <dd>Victoria Island, Lagos, Nigeria</dd>
+                  <dd>{business.studioAddress}</dd>
                 </div>
                 <div>
                   <dt>Email</dt>
                   <dd>
-                    <a href="mailto:hello@zinorafits.com">
-                      hello@zinorafits.com
+                    <a href={`mailto:${business.brandEmail}`}>
+                      {business.brandEmail}
                     </a>
                   </dd>
                 </div>
                 <div>
                   <dt>Concierge Line</dt>
                   <dd>
-                    <a href="tel:+234800946672">+234 800 ZINORA</a>
+                    <a href={`tel:${business.phoneDisplay.replace(/[^+\d]/g, "")}`}>
+                      {business.phoneDisplay}
+                    </a>
                   </dd>
                 </div>
                 <div>
                   <dt>Atelier Hours</dt>
-                  <dd>Mon &ndash; Sat: 9AM &ndash; 6PM WAT</dd>
+                  <dd>{business.atelierHours}</dd>
                 </div>
               </dl>
+
+              {business.whatsappNumber && (
+                <div style={{ marginTop: "20px" }}>
+                  <a
+                    href={`https://wa.me/${business.whatsappNumber.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
+                      "Hello Zinora Fits Atelier, I would like to discuss a custom fitting or order."
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-outline-dark"
+                  >
+                    Chat with Atelier on WhatsApp
+                  </a>
+                </div>
+              )}
             </div>
 
             <ContactForm />

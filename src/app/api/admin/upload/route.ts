@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import { requireAdminApi } from "@/lib/admin-auth";
+import { isSupabaseConfigured, sbUploadImage } from "@/lib/supabase";
 
 const ALLOWED_TYPES: Record<string, string> = {
   "image/jpeg": ".jpg",
@@ -50,15 +51,25 @@ export async function POST(request: Request) {
       .slice(0, 40) || "zinora-upload";
 
     const fileName = `${Date.now()}-${baseName}${ext}`;
+    const buffer = Buffer.from(await file.arrayBuffer());
+
+    if (isSupabaseConfigured()) {
+      const publicUrl = await sbUploadImage(fileName, buffer, file.type);
+      return NextResponse.json({
+        url: publicUrl,
+        fileName,
+        storage: "supabase",
+      });
+    }
+
     const uploadsDir = path.join(process.cwd(), "public", "uploads");
     await fs.mkdir(uploadsDir, { recursive: true });
-
-    const buffer = Buffer.from(await file.arrayBuffer());
     await fs.writeFile(path.join(uploadsDir, fileName), buffer);
 
     return NextResponse.json({
       url: `/uploads/${fileName}`,
       fileName,
+      storage: "local",
     });
   } catch (err) {
     console.error("Upload failed:", err);

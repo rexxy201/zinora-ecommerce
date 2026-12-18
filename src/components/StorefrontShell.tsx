@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import QuickAddSheet from "@/components/QuickAddSheet";
 import MiniCart from "@/components/MiniCart";
+import WhatsAppButton from "@/components/WhatsAppButton";
 import PwaManager from "@/components/PwaManager";
 import Toast from "@/components/Toast";
 
@@ -36,6 +37,7 @@ export default function StorefrontShell({
       <MobileBottomNav />
       <QuickAddSheet />
       <MiniCart />
+      <WhatsAppButton />
       <PwaManager />
       <Toast />
     </>

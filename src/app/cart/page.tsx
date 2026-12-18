@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useStore } from "@/context/StoreContext";
@@ -16,6 +16,7 @@ interface ConfirmedOrder {
   customerName: string;
   email: string;
   totalNGN: number;
+  paymentStatus?: string;
 }
 
 export default function CartPage() {
@@ -47,6 +48,43 @@ export default function CartPage() {
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrder | null>(
     null
   );
+
+  // Verify Paystack return redirect (?reference=...) asynchronously
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const ref = (params.get("reference") || params.get("trxref") || "").trim();
+    if (!ref) return;
+
+    let cancelled = false;
+    fetch(
+      `/api/payments/paystack/verify?reference=${encodeURIComponent(ref)}`,
+      { cache: "no-store" }
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { verified?: boolean; order?: ConfirmedOrder } | null) => {
+        if (cancelled) return;
+        if (data?.verified && data.order) {
+          setConfirmedOrder(data.order);
+          clearCart();
+          showToast(`Payment confirmed for ${data.order.id}`);
+          window.history.replaceState({}, "", "/cart");
+        } else {
+          setCheckoutError(
+            "Payment was not confirmed yet. You can retry checkout below."
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCheckoutError("Unable to verify payment status right now.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clearCart, showToast]);
 
   const discountRate = appliedPromo ? appliedPromo.discountPercent / 100 : 0;
   const discountNGN = Math.round(subtotalNGN * discountRate);
@@ -127,6 +165,7 @@ export default function CartPage() {
 
       const data = (await res.json()) as {
         order?: ConfirmedOrder;
+        payment?: { authorizationUrl?: string } | null;
         error?: string;
       };
 
@@ -134,6 +173,11 @@ export default function CartPage() {
         setCheckoutError(
           data.error || "Please complete all required delivery details."
         );
+        return;
+      }
+
+      if (data.payment?.authorizationUrl) {
+        window.location.href = data.payment.authorizationUrl;
         return;
       }
 
@@ -147,6 +191,11 @@ export default function CartPage() {
     }
   };
 
+  const whatsappDigits = (storeSettings.business.whatsappNumber || "").replace(
+    /[^\d]/g,
+    ""
+  );
+
   return (
     <div className={styles.page}>
       <div className="container">
@@ -158,17 +207,44 @@ export default function CartPage() {
         {confirmedOrder ? (
           <div className={styles.confirmed} role="status">
             <span className={styles.orderTag}>{confirmedOrder.id}</span>
-            <h2>Thank You for Your Order</h2>
+            <h2>
+              {confirmedOrder.paymentStatus === "Paid"
+                ? "Payment Confirmed & Order Received"
+                : "Thank You for Your Order"}
+            </h2>
             <p>
               Thank you, <strong>{confirmedOrder.customerName}</strong>. Your
               order for <strong>{format(confirmedOrder.totalNGN)}</strong> has
-              been saved to the Zinora Atelier Dashboard and sent for tailoring
-              &amp; dispatch confirmation to{" "}
+              been recorded with the Lagos atelier and sent to{" "}
               <strong>{confirmedOrder.email}</strong>.
             </p>
-            <Link href="/shop" className="btn btn-primary">
-              Continue Shopping
-            </Link>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "10px",
+                justifyContent: "center",
+              }}
+            >
+              <Link
+                href={`/track?order=${encodeURIComponent(confirmedOrder.id)}`}
+                className="btn btn-primary"
+              >
+                Track Order Status
+              </Link>
+              {whatsappDigits && (
+                <a
+                  href={`https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+                    `Hello Zinora Atelier, confirming my order ${confirmedOrder.id}.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline-dark"
+                >
+                  Confirm on WhatsApp
+                </a>
+              )}
+            </div>
           </div>
         ) : cart.length === 0 ? (
           <div className={styles.empty}>
@@ -385,14 +461,21 @@ export default function CartPage() {
                   className="btn btn-primary"
                   style={{ width: "100%", marginTop: "4px" }}
                 >
-                  {submitting ? "Recording Order..." : "Place Order"}
+                  {submitting
+                    ? "Processing..."
+                    : storeSettings.paystackEnabled
+                      ? "Pay Securely with Paystack"
+                      : "Place Order"}
                 </button>
               </form>
 
               <p className={styles.paymentNote}>
                 Free Lagos delivery on orders over{" "}
-                {format(storeSettings.freeShippingThresholdNGN)}. Live orders
-                sync directly with the Zinora Admin Dashboard.
+                {format(storeSettings.freeShippingThresholdNGN)}. Need help?{" "}
+                <Link href="/policies" style={{ textDecoration: "underline" }}>
+                  Delivery &amp; Returns Policy
+                </Link>
+                .
               </p>
             </aside>
           </div>

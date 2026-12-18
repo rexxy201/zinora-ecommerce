@@ -618,6 +618,152 @@ export default function CatalogSection({
                   />
                 </div>
 
+                {/* Color Swatches Editor */}
+                <div className={styles.field}>
+                  <label>Color Swatches ({product.colors.length})</label>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    {product.colors.map((c, idx) => (
+                      <div
+                        key={`${c.name}-${idx}`}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <input
+                          type="color"
+                          value={c.hex}
+                          aria-label={`Color hex for ${c.name}`}
+                          onChange={(e) => {
+                            const nextColors = product.colors.map((item, i) =>
+                              i === idx ? { ...item, hex: e.target.value } : item
+                            );
+                            onUpdateProduct(product.slug, {
+                              colors: nextColors,
+                            });
+                          }}
+                          style={{
+                            width: "36px",
+                            height: "34px",
+                            padding: "2px",
+                            flexShrink: 0,
+                          }}
+                        />
+                        <input
+                          type="text"
+                          value={c.name}
+                          placeholder="Color name"
+                          onChange={(e) => {
+                            const nextColors = product.colors.map((item, i) =>
+                              i === idx ? { ...item, name: e.target.value } : item
+                            );
+                            onUpdateProduct(product.slug, {
+                              colors: nextColors,
+                            });
+                          }}
+                        />
+                        {product.colors.length > 1 && (
+                          <button
+                            type="button"
+                            className={styles.secondaryBtn}
+                            aria-label={`Remove ${c.name}`}
+                            onClick={() =>
+                              onUpdateProduct(product.slug, {
+                                colors: product.colors.filter(
+                                  (_, i) => i !== idx
+                                ),
+                              })
+                            }
+                          >
+                            &times;
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      className={styles.secondaryBtn}
+                      onClick={() =>
+                        onUpdateProduct(product.slug, {
+                          colors: [
+                            ...product.colors,
+                            { name: "Royal Purple", hex: "#6d28d9" },
+                          ],
+                        })
+                      }
+                      style={{ alignSelf: "flex-start" }}
+                    >
+                      + Add Color
+                    </button>
+                  </div>
+                </div>
+
+                {/* Collapsible Description, Fabric & Delivery Copy */}
+                <details
+                  style={{
+                    border: "1px solid var(--border)",
+                    background: "var(--surface)",
+                    padding: "8px 10px",
+                  }}
+                >
+                  <summary
+                    style={{
+                      cursor: "pointer",
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      letterSpacing: "0.1em",
+                      textTransform: "uppercase",
+                      color: "var(--ink)",
+                    }}
+                  >
+                    Description, Fabric &amp; Delivery Copy
+                  </summary>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "8px",
+                      marginTop: "10px",
+                    }}
+                  >
+                    <div className={styles.field}>
+                      <label>Description</label>
+                      <textarea
+                        value={product.description}
+                        onChange={(e) =>
+                          onUpdateProduct(product.slug, {
+                            description: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <div className={styles.field}>
+                      <label>Fabric &amp; Care</label>
+                      <textarea
+                        value={product.fabricAndCare}
+                        onChange={(e) =>
+                          onUpdateProduct(product.slug, {
+                            fabricAndCare: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <div className={styles.field}>
+                      <label>Delivery Info</label>
+                      <input
+                        type="text"
+                        value={product.deliveryInfo}
+                        onChange={(e) =>
+                          onUpdateProduct(product.slug, {
+                            deliveryInfo: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                </details>
+
                 <div className={styles.field}>
                   <label>Gallery Photos ({product.gallery.length})</label>
                   <div className={styles.galleryThumbs}>

@@ -2,13 +2,16 @@
 
 import React, { useMemo, useState } from "react";
 import Image from "next/image";
-import type { OrderRecord, OrderStatus } from "@/lib/ops-store";
+import type { OrderRecord, OrderStatus, PaymentStatus } from "@/lib/ops-store";
 import styles from "../admin.module.css";
 
 interface OrdersSectionProps {
   orders: OrderRecord[];
   format: (amountNGN: number) => string;
-  onUpdateOrderStatus: (id: string, status: OrderStatus) => Promise<void>;
+  onUpdateOrder: (
+    id: string,
+    patch: { status?: OrderStatus; paymentStatus?: PaymentStatus }
+  ) => Promise<void>;
   onDeleteOrder: (id: string) => Promise<void>;
 }
 
@@ -24,7 +27,7 @@ const STATUSES: ("All" | OrderStatus)[] = [
 export default function OrdersSection({
   orders,
   format,
-  onUpdateOrderStatus,
+  onUpdateOrder,
   onDeleteOrder,
 }: OrdersSectionProps) {
   const [statusFilter, setStatusFilter] = useState<"All" | OrderStatus>("All");
@@ -46,10 +49,13 @@ export default function OrdersSection({
     });
   }, [orders, statusFilter, query]);
 
-  const handleStatusChange = async (id: string, nextStatus: OrderStatus) => {
+  const handlePatch = async (
+    id: string,
+    patch: { status?: OrderStatus; paymentStatus?: PaymentStatus }
+  ) => {
     setUpdatingId(id);
     try {
-      await onUpdateOrderStatus(id, nextStatus);
+      await onUpdateOrder(id, patch);
     } finally {
       setUpdatingId(null);
     }
@@ -59,7 +65,7 @@ export default function OrdersSection({
     <>
       <div className={styles.sectionHeadRow}>
         <div>
-          <span className={styles.kicker}>Client Fulfillment Pipeline</span>
+          <span className={styles.kicker}>Client Fulfillment &amp; Payments</span>
           <h2 className={styles.sectionHeading}>
             Orders &amp; Bespoke Tailoring ({orders.length})
           </h2>
@@ -113,6 +119,7 @@ export default function OrdersSection({
                 <div>
                   <span className={styles.orderId}>
                     {order.id} &bull; {order.currency}
+                    {order.paymentProvider ? ` · ${order.paymentProvider}` : ""}
                   </span>
                   <div className={styles.orderClient}>{order.customerName}</div>
                   <div style={{ fontSize: "12px", color: "var(--muted)" }}>
@@ -123,7 +130,38 @@ export default function OrdersSection({
                   <div style={{ fontSize: "18px", fontWeight: 700 }}>
                     {format(order.totalNGN)}
                   </div>
-                  <span className={styles.statusBadge}>{order.status}</span>
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "6px",
+                      justifyContent: "flex-end",
+                      marginTop: "4px",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: "inline-block",
+                        padding: "3px 8px",
+                        fontSize: "10.5px",
+                        fontWeight: 600,
+                        letterSpacing: "0.08em",
+                        textTransform: "uppercase",
+                        background:
+                          order.paymentStatus === "Paid"
+                            ? "rgba(27, 107, 70, 0.12)"
+                            : "var(--surface)",
+                        color:
+                          order.paymentStatus === "Paid"
+                            ? "var(--success)"
+                            : "var(--muted)",
+                        border: "1px solid var(--border)",
+                      }}
+                    >
+                      {order.paymentStatus}
+                    </span>
+                    <span className={styles.statusBadge}>{order.status}</span>
+                  </div>
                 </div>
               </div>
 
@@ -206,54 +244,101 @@ export default function OrdersSection({
                 <div
                   style={{
                     display: "flex",
+                    flexWrap: "wrap",
                     alignItems: "center",
-                    gap: "8px",
+                    gap: "10px",
                   }}
                 >
-                  <label
-                    htmlFor={`status-${order.id}`}
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: 600,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.08em",
-                      color: "var(--muted)",
-                    }}
-                  >
-                    Stage:
-                  </label>
-                  <select
-                    id={`status-${order.id}`}
-                    value={order.status}
-                    disabled={updatingId === order.id}
-                    onChange={(e) =>
-                      handleStatusChange(
-                        order.id,
-                        e.target.value as OrderStatus
-                      )
-                    }
-                    style={{
-                      padding: "7px 10px",
-                      border: "1px solid var(--border)",
-                      background: "var(--surface)",
-                      fontSize: "12.5px",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {(
-                      [
-                        "Pending",
-                        "Tailoring",
-                        "Shipped",
-                        "Delivered",
-                        "Cancelled",
-                      ] as OrderStatus[]
-                    ).map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                    <label
+                      htmlFor={`status-${order.id}`}
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                        color: "var(--muted)",
+                      }}
+                    >
+                      Stage:
+                    </label>
+                    <select
+                      id={`status-${order.id}`}
+                      value={order.status}
+                      disabled={updatingId === order.id}
+                      onChange={(e) =>
+                        handlePatch(order.id, {
+                          status: e.target.value as OrderStatus,
+                        })
+                      }
+                      style={{
+                        padding: "7px 10px",
+                        border: "1px solid var(--border)",
+                        background: "var(--surface)",
+                        fontSize: "12.5px",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {(
+                        [
+                          "Pending",
+                          "Tailoring",
+                          "Shipped",
+                          "Delivered",
+                          "Cancelled",
+                        ] as OrderStatus[]
+                      ).map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                    <label
+                      htmlFor={`pay-${order.id}`}
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                        color: "var(--muted)",
+                      }}
+                    >
+                      Payment:
+                    </label>
+                    <select
+                      id={`pay-${order.id}`}
+                      value={order.paymentStatus}
+                      disabled={updatingId === order.id}
+                      onChange={(e) =>
+                        handlePatch(order.id, {
+                          paymentStatus: e.target.value as PaymentStatus,
+                        })
+                      }
+                      style={{
+                        padding: "7px 10px",
+                        border: "1px solid var(--border)",
+                        background: "var(--surface)",
+                        fontSize: "12.5px",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {(
+                        [
+                          "Unpaid",
+                          "Pending Payment",
+                          "Paid",
+                          "Refunded",
+                        ] as PaymentStatus[]
+                      ).map((ps) => (
+                        <option key={ps} value={ps}>
+                          {ps}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 <div style={{ display: "flex", gap: "8px" }}>

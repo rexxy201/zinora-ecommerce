@@ -10,7 +10,9 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import {
+  type BusinessProfile,
   CurrencyCode,
+  DEFAULT_BUSINESS_PROFILE,
   DEFAULT_EXCHANGE_RATES,
   FLAT_SHIPPING_NGN,
   FREE_SHIPPING_THRESHOLD_NGN,
@@ -24,6 +26,8 @@ export interface PublicStoreSettings {
   flatShippingNGN: number;
   ngnPerUSD: number;
   ngnPerGBP: number;
+  business: BusinessProfile;
+  paystackEnabled: boolean;
 }
 
 export interface CartItem {
@@ -197,6 +201,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     flatShippingNGN: FLAT_SHIPPING_NGN,
     ngnPerUSD: DEFAULT_EXCHANGE_RATES.ngnPerUSD,
     ngnPerGBP: DEFAULT_EXCHANGE_RATES.ngnPerGBP,
+    business: DEFAULT_BUSINESS_PROFILE,
+    paystackEnabled: false,
   });
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -206,7 +212,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Load live store shipping & FX settings
+  // Load live store shipping, FX, business profile, and payment availability
   useEffect(() => {
     let cancelled = false;
     fetch("/api/store-config", { cache: "no-store" })
@@ -230,6 +236,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             typeof data.ngnPerGBP === "number" && data.ngnPerGBP > 0
               ? data.ngnPerGBP
               : DEFAULT_EXCHANGE_RATES.ngnPerGBP,
+          business: data.business
+            ? { ...DEFAULT_BUSINESS_PROFILE, ...data.business }
+            : DEFAULT_BUSINESS_PROFILE,
+          paystackEnabled: Boolean(data.paystackEnabled),
         });
       })
       .catch(() => {
@@ -262,6 +272,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           typeof data.ngnPerGBP === "number" && data.ngnPerGBP > 0
             ? data.ngnPerGBP
             : DEFAULT_EXCHANGE_RATES.ngnPerGBP,
+        business: data.business
+          ? { ...DEFAULT_BUSINESS_PROFILE, ...data.business }
+          : DEFAULT_BUSINESS_PROFILE,
+        paystackEnabled: Boolean(data.paystackEnabled),
       });
     } catch {
       // Ignore offline errors

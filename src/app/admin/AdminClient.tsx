@@ -10,7 +10,7 @@ import type { MediaAsset, StoreContent } from "@/lib/content-store";
 import type {
   AdminOpsData,
   InquiryStatus,
-  OrderStatus,
+  OrderRecord,
   StoreSettings,
 } from "@/lib/ops-store";
 import { useStore } from "@/context/StoreContext";
@@ -24,6 +24,7 @@ import {
   MediaLibrarySection,
 } from "./components/CmsSections";
 import {
+  type AdminIntegrationsStatus,
   InboxSection,
   SettingsSection,
 } from "./components/InboxSettingsSections";
@@ -44,6 +45,7 @@ interface AdminClientProps {
   initialContent: StoreContent;
   initialMedia: MediaAsset[];
   initialOps: AdminOpsData;
+  integrations: AdminIntegrationsStatus;
 }
 
 const SECTION_TITLES: Record<
@@ -92,6 +94,7 @@ export default function AdminClient({
   initialContent,
   initialMedia,
   initialOps,
+  integrations,
 }: AdminClientProps) {
   const router = useRouter();
   const {
@@ -360,25 +363,49 @@ export default function AdminClient({
     }
   };
 
-  const handleUpdateOrderStatus = async (id: string, status: OrderStatus) => {
+  const handleUpdateOrder = async (
+    id: string,
+    patch: Partial<Pick<OrderRecord, "status" | "paymentStatus">>
+  ) => {
     const res = await fetch("/api/admin/orders", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
+      body: JSON.stringify({ id, ...patch }),
     });
     if (res.status === 401) {
       router.replace("/admin/login");
       return;
     }
     if (!res.ok) {
-      showToast("Failed to update order status");
+      showToast("Failed to update order");
       return;
     }
+    const data = await res.json();
     setOps((prev) => ({
       ...prev,
-      orders: prev.orders.map((o) => (o.id === id ? { ...o, status } : o)),
+      orders: prev.orders.map((o) => (o.id === id ? (data.order ?? { ...o, ...patch }) : o)),
     }));
-    showToast(`Order ${id} updated to ${status}`);
+    const label = [patch.status, patch.paymentStatus].filter(Boolean).join(" / ");
+    showToast(`Order ${id} updated${label ? ` (${label})` : ""}`);
+  };
+
+  const handleClearDemoData = async () => {
+    const res = await fetch("/api/admin/ops-reset", {
+      method: "POST",
+    });
+    if (res.status === 401) {
+      router.replace("/admin/login");
+      return;
+    }
+    if (!res.ok) {
+      showToast("Failed to clear demo orders and inquiries");
+      return;
+    }
+    const data = await res.json();
+    if (data.ops) {
+      setOps(data.ops);
+    }
+    showToast("Cleared demo orders and inquiries");
   };
 
   const handleDeleteOrder = async (id: string) => {
@@ -747,7 +774,7 @@ export default function AdminClient({
             <OrdersSection
               orders={ops.orders}
               format={format}
-              onUpdateOrderStatus={handleUpdateOrderStatus}
+              onUpdateOrder={handleUpdateOrder}
               onDeleteOrder={handleDeleteOrder}
             />
           )}
@@ -808,7 +835,9 @@ export default function AdminClient({
           {tab === "settings" && (
             <SettingsSection
               settings={ops.settings}
+              integrations={integrations}
               onSaveSettings={handleSaveSettings}
+              onClearDemoData={handleClearDemoData}
             />
           )}
 

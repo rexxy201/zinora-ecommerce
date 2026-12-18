@@ -49,6 +49,30 @@ export const DEFAULT_EXCHANGE_RATES: ExchangeRates = {
   ngnPerGBP: 1950,
 };
 
+export interface BusinessProfile {
+  brandEmail: string;
+  phoneDisplay: string;
+  whatsappNumber: string;
+  studioAddress: string;
+  atelierHours: string;
+  instagramUrl: string;
+  tiktokUrl: string;
+  xUrl: string;
+  facebookUrl: string;
+}
+
+export const DEFAULT_BUSINESS_PROFILE: BusinessProfile = {
+  brandEmail: "hello@zinorafits.com",
+  phoneDisplay: "+234 800 ZINORA",
+  whatsappNumber: "234800946672",
+  studioAddress: "Victoria Island, Lagos, Nigeria",
+  atelierHours: "Mon – Sat: 9AM – 6PM WAT",
+  instagramUrl: "https://instagram.com",
+  tiktokUrl: "https://tiktok.com",
+  xUrl: "https://x.com",
+  facebookUrl: "https://facebook.com",
+};
+
 export const FREE_SHIPPING_THRESHOLD_NGN = 100000;
 export const FLAT_SHIPPING_NGN = 5000;
 

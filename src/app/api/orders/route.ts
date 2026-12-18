@@ -2,12 +2,17 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { CurrencyCode } from "@/lib/currency";
 import { getStoreContent, saveStoreContent } from "@/lib/content-store";
+import { sendOrderConfirmationEmails } from "@/lib/email";
 import {
   createOrder,
   getOpsData,
   OrderItem,
   validatePromoCode,
 } from "@/lib/ops-store";
+import {
+  initializePaystackTransaction,
+  isPaystackConfigured,
+} from "@/lib/paystack";
 
 interface IncomingOrderItem {
   slug: string;
@@ -126,6 +131,8 @@ export async function POST(request: Request) {
         ? body.currency
         : "NGN";
 
+    const usePaystack = isPaystackConfigured();
+
     const order = await createOrder({
       customerName,
       email,
@@ -141,9 +148,11 @@ export async function POST(request: Request) {
       promoCode: promoMatch?.code,
       shippingNGN,
       totalNGN,
+      paymentStatus: usePaystack ? "Pending Payment" : "Unpaid",
+      paymentProvider: usePaystack ? "Paystack" : "Manual",
     });
 
-    // Decrement product stock counts if configured on matching catalog products
+    // Decrement stock counts on matching catalog products
     let stockUpdated = false;
     const updatedProducts = content.products.map((prod) => {
       const orderedQty = normalizedItems
@@ -166,7 +175,47 @@ export async function POST(request: Request) {
       revalidatePath("/", "layout");
     }
 
-    return NextResponse.json({ order }, { status: 201 });
+    if (usePaystack) {
+      const origin =
+        request.headers.get("origin") ||
+        (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(
+          /\/+$/,
+          ""
+        );
+      const callbackUrl = `${origin}/cart?reference=${encodeURIComponent(order.id)}`;
+      const tx = await initializePaystackTransaction({
+        email,
+        amountNGN: totalNGN,
+        reference: order.id,
+        currency,
+        rates: {
+          ngnPerUSD: opsData.settings.ngnPerUSD,
+          ngnPerGBP: opsData.settings.ngnPerGBP,
+        },
+        callbackUrl,
+        metadata: {
+          orderId: order.id,
+          customerName,
+          city,
+          country,
+        },
+      });
+
+      return NextResponse.json(
+        {
+          order,
+          payment: {
+            provider: "paystack",
+            authorizationUrl: tx.authorizationUrl,
+            reference: tx.reference,
+          },
+        },
+        { status: 201 }
+      );
+    }
+
+    void sendOrderConfirmationEmails(order, opsData.settings.business);
+    return NextResponse.json({ order, payment: null }, { status: 201 });
   } catch (err) {
     console.error("Failed to create order:", err);
     return NextResponse.json(

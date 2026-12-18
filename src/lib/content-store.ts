@@ -6,6 +6,12 @@ import {
   PRODUCTS,
   Product,
 } from "@/data/products";
+import {
+  isSupabaseConfigured,
+  sbListStorageImages,
+  sbSelect,
+  sbUpsert,
+} from "./supabase";
 
 export interface HeroSlide {
   id: string;
@@ -146,38 +152,69 @@ export function getDefaultStoreContent(): StoreContent {
 const DATA_DIR = path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "store-content.json");
 
+function normalizeContent(
+  parsed: Partial<StoreContent>,
+  defaults: StoreContent
+): StoreContent {
+  return {
+    heroSlides:
+      Array.isArray(parsed.heroSlides) && parsed.heroSlides.length > 0
+        ? parsed.heroSlides
+        : defaults.heroSlides,
+    collections:
+      Array.isArray(parsed.collections) && parsed.collections.length > 0
+        ? parsed.collections
+        : defaults.collections,
+    about: parsed.about
+      ? { ...defaults.about, ...parsed.about }
+      : defaults.about,
+    products:
+      Array.isArray(parsed.products) && parsed.products.length > 0
+        ? parsed.products
+        : defaults.products,
+    gallery:
+      Array.isArray(parsed.gallery) && parsed.gallery.length > 0
+        ? parsed.gallery
+        : defaults.gallery,
+  };
+}
+
 export async function getStoreContent(): Promise<StoreContent> {
   const defaults = getDefaultStoreContent();
+
+  if (isSupabaseConfigured()) {
+    try {
+      const rows = await sbSelect<{ value: Partial<StoreContent> }>(
+        "zinora_store_state",
+        "key=eq.content&select=value"
+      );
+      if (rows[0]?.value) {
+        return normalizeContent(rows[0].value, defaults);
+      }
+      return defaults;
+    } catch {
+      return defaults;
+    }
+  }
+
   try {
     const raw = await fs.readFile(DATA_FILE, "utf-8");
     const parsed = JSON.parse(raw) as Partial<StoreContent>;
-    return {
-      heroSlides:
-        Array.isArray(parsed.heroSlides) && parsed.heroSlides.length > 0
-          ? parsed.heroSlides
-          : defaults.heroSlides,
-      collections:
-        Array.isArray(parsed.collections) && parsed.collections.length > 0
-          ? parsed.collections
-          : defaults.collections,
-      about: parsed.about
-        ? { ...defaults.about, ...parsed.about }
-        : defaults.about,
-      products:
-        Array.isArray(parsed.products) && parsed.products.length > 0
-          ? parsed.products
-          : defaults.products,
-      gallery:
-        Array.isArray(parsed.gallery) && parsed.gallery.length > 0
-          ? parsed.gallery
-          : defaults.gallery,
-    };
+    return normalizeContent(parsed, defaults);
   } catch {
     return defaults;
   }
 }
 
 export async function saveStoreContent(content: StoreContent): Promise<void> {
+  if (isSupabaseConfigured()) {
+    await sbUpsert("zinora_store_state", {
+      key: "content",
+      value: content,
+      updated_at: new Date().toISOString(),
+    });
+    return;
+  }
   await fs.mkdir(DATA_DIR, { recursive: true });
   await fs.writeFile(DATA_FILE, JSON.stringify(content, null, 2), "utf-8");
 }
@@ -198,6 +235,11 @@ const IMAGE_EXT = /\.(jpg|jpeg|png|webp|avif)$/i;
 
 export async function getMediaAssets(): Promise<MediaAsset[]> {
   const assets: MediaAsset[] = [];
+
+  if (isSupabaseConfigured()) {
+    const cloudAssets = await sbListStorageImages();
+    assets.push(...cloudAssets);
+  }
 
   const uploadsDir = path.join(process.cwd(), "public", "uploads");
   try {
