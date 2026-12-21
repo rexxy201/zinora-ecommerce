@@ -1,0 +1,48 @@
+.fab {
+  position: fixed;
+  right: 14px;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  z-index: 120;
+  background: var(--white);
+  color: var(--ink);
+  border: 1px solid var(--accent);
+  padding: 10px 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 10px 26px rgba(109, 40, 217, 0.16);
+  transition: var(--transition);
+}
+
+.fab svg {
+  color: var(--accent);
+}
+
+.fab:hover {
+  background: var(--accent);
+  color: var(--white);
+}
+
+.fab:hover svg {
+  color: var(--white);
+}
+
+.label {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .fab {
+    right: 24px;
+    bottom: 24px;
+    padding: 11px 16px;
+  }
+
+  .label {
+    display: inline;
+  }
+}

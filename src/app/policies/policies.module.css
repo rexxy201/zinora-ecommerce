@@ -1,0 +1,104 @@
+.page {
+  padding-top: 58px;
+  min-height: 80vh;
+  background: var(--white);
+}
+
+.banner {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 40px 0 34px;
+  text-align: center;
+}
+
+.eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.banner h1 {
+  font-size: clamp(28px, 5vw, 42px);
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.subtitle {
+  max-width: 540px;
+  margin: 0 auto 22px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.anchors {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.anchors a {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: var(--transition);
+}
+
+.anchors a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sections {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 36px 0 68px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.card {
+  border: 1px solid var(--border);
+  background: var(--white);
+  padding: 26px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card h2 {
+  font-size: 22px;
+  color: var(--ink);
+}
+
+.card p {
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.card strong,
+.card a {
+  color: var(--ink);
+}
+
+.card p a {
+  text-decoration: underline;
+  color: var(--accent);
+}
+
+@media (min-width: 1024px) {
+  .page {
+    padding-top: 72px;
+  }
+}
