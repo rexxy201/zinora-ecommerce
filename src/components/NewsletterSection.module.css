@@ -65,8 +65,11 @@
 }
 
 .input:focus {
-  outline: none;
   border-color: var(--accent);
+}
+
+.input:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .submit {

@@ -39,8 +39,12 @@
 
 .group input:focus,
 .group textarea:focus {
-  outline: none;
   border-color: var(--accent);
+}
+
+.group input:focus:not(:focus-visible),
+.group textarea:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .confirmation {

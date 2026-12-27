@@ -16,22 +16,40 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [manualPaused, setManualPaused] = useState(false);
   const [hoverPaused, setHoverPaused] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const mouseStartX = useRef<number | null>(null);
+  const remainingRef = useRef<number>(SLIDE_DURATION);
+  const startedAtRef = useRef<number | null>(null);
 
   const safeIndex = slides.length > 0 ? activeIndex % slides.length : 0;
   const isPaused = manualPaused || hoverPaused || slides.length <= 1;
 
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused) {
+      if (startedAtRef.current !== null) {
+        const elapsed = Date.now() - startedAtRef.current;
+        remainingRef.current = Math.max(80, remainingRef.current - elapsed);
+        startedAtRef.current = null;
+      }
+      return;
+    }
+
+    startedAtRef.current = Date.now();
+    const delay = remainingRef.current;
     const timer = setTimeout(() => {
+      remainingRef.current = SLIDE_DURATION;
+      startedAtRef.current = null;
       setActiveIndex((prev) => (prev + 1) % slides.length);
-    }, SLIDE_DURATION);
+    }, delay);
+
     return () => clearTimeout(timer);
   }, [safeIndex, isPaused, slides.length]);
 
   const goTo = (nextIdx: number) => {
     if (slides.length === 0) return;
+    remainingRef.current = SLIDE_DURATION;
+    startedAtRef.current = null;
     setActiveIndex((nextIdx + slides.length) % slides.length);
   };
 
@@ -40,12 +58,25 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
   return (
     <section
       id="home"
-      aria-label="Featured Collections Slider"
-      className={`${styles.hero} ${isPaused ? styles.paused : ""}`}
+      tabIndex={0}
+      aria-label="Featured Collections Slider — use Left and Right arrow keys to switch slides"
+      className={`${styles.hero} ${isPaused ? styles.paused : ""} ${
+        dragging ? styles.dragging : ""
+      }`}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          goTo(safeIndex - 1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          goTo(safeIndex + 1);
+        }
+      }}
       onMouseEnter={() => setHoverPaused(true)}
       onMouseLeave={() => {
         setHoverPaused(false);
         mouseStartX.current = null;
+        setDragging(false);
       }}
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0].clientX;
@@ -61,8 +92,10 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
       onMouseDown={(e) => {
         if ((e.target as HTMLElement).closest("a, button")) return;
         mouseStartX.current = e.clientX;
+        setDragging(true);
       }}
       onMouseUp={(e) => {
+        setDragging(false);
         if (mouseStartX.current === null) return;
         const diff = e.clientX - mouseStartX.current;
         mouseStartX.current = null;
@@ -83,7 +116,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
               src={slide.image}
               alt={`${slide.titleMain} ${slide.titleAccent}`}
               fill
-              priority={idx === 0}
+              preload={idx === 0}
               sizes="100vw"
               className={styles.bgImg}
             />
@@ -114,6 +147,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
                 {slide.primaryCtaLabel && (
                   <Link
                     href={slide.primaryCtaHref || "/shop"}
+                    tabIndex={active ? undefined : -1}
                     className="btn btn-primary"
                   >
                     {slide.primaryCtaLabel}
@@ -122,6 +156,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
                 {slide.secondaryCtaLabel && (
                   <Link
                     href={slide.secondaryCtaHref || "/#about"}
+                    tabIndex={active ? undefined : -1}
                     className="btn btn-outline-light"
                   >
                     {slide.secondaryCtaLabel}
@@ -135,40 +170,42 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
 
       {slides.length > 1 && (
         <div className={styles.controls}>
-            {slides.map((slide, idx) => {
-              const active = idx === safeIndex;
-              const done = idx < safeIndex;
-              return (
-                <button
-                  key={slide.id}
-                  type="button"
-                  onClick={() => goTo(idx)}
-                  aria-label={`Go to slide ${idx + 1}`}
-                  className={`${styles.progressTrack} ${
-                    active
-                      ? styles.progressActive
-                      : done
-                        ? styles.progressDone
-                        : ""
-                  }`}
-                >
+          {slides.map((slide, idx) => {
+            const active = idx === safeIndex;
+            const done = idx < safeIndex;
+            return (
+              <button
+                key={slide.id}
+                type="button"
+                onClick={() => goTo(idx)}
+                aria-label={`Go to slide ${idx + 1}`}
+                className={`${styles.progressTrack} ${
+                  active
+                    ? styles.progressActive
+                    : done
+                      ? styles.progressDone
+                      : ""
+                }`}
+              >
+                <span className={styles.progressBar}>
                   <span
                     key={active ? `active-${safeIndex}` : slide.id}
                     className={styles.progressFill}
                   />
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              className={styles.playBtn}
-              onClick={() => setManualPaused((p) => !p)}
-              aria-label={
-                manualPaused ? "Resume hero slideshow" : "Pause hero slideshow"
-              }
-            >
-              {manualPaused ? "▶" : "❚❚"}
-            </button>
+                </span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className={styles.playBtn}
+            onClick={() => setManualPaused((p) => !p)}
+            aria-label={
+              manualPaused ? "Resume hero slideshow" : "Pause hero slideshow"
+            }
+          >
+            {manualPaused ? "▶" : "❚❚"}
+          </button>
         </div>
       )}
     </section>

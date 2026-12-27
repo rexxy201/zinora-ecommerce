@@ -343,7 +343,7 @@ export default function OrdersSection({
 
                 <div style={{ display: "flex", gap: "8px" }}>
                   <a
-                    href={`mailto:${order.email}?subject=Zinora%20Order%20${order.id}%20Update`}
+                    href={`mailto:${order.email.replace(/[?&]/g, "")}?subject=${encodeURIComponent(`Zinora Order ${order.id} Update`)}`}
                     className={styles.secondaryBtn}
                   >
                     Email Client

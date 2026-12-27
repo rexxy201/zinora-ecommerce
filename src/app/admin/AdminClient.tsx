@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -122,6 +122,18 @@ export default function AdminClient({
     (o) => o.status === "Pending" || o.status === "Tailoring"
   ).length;
   const newInboxCount = ops.inquiries.filter((i) => i.status === "New").length;
+
+  useEffect(() => {
+    if (!pickerCallback && !moreSheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPickerCallback(null);
+        setMoreSheetOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pickerCallback, moreSheetOpen]);
 
   const cycleCurrency = () => {
     const idx = CURRENCY_LIST.findIndex((c) => c.code === currency);
@@ -367,144 +379,172 @@ export default function AdminClient({
     id: string,
     patch: Partial<Pick<OrderRecord, "status" | "paymentStatus">>
   ) => {
-    const res = await fetch("/api/admin/orders", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, ...patch }),
-    });
-    if (res.status === 401) {
-      router.replace("/admin/login");
-      return;
+    try {
+      const res = await fetch("/api/admin/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...patch }),
+      });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      if (!res.ok) {
+        showToast("Failed to update order");
+        return;
+      }
+      const data = await res.json();
+      setOps((prev) => ({
+        ...prev,
+        orders: prev.orders.map((o) =>
+          o.id === id ? (data.order ?? { ...o, ...patch }) : o
+        ),
+      }));
+      const label = [patch.status, patch.paymentStatus]
+        .filter(Boolean)
+        .join(" / ");
+      showToast(`Order ${id} updated${label ? ` (${label})` : ""}`);
+    } catch {
+      showToast("Network error updating order");
     }
-    if (!res.ok) {
-      showToast("Failed to update order");
-      return;
-    }
-    const data = await res.json();
-    setOps((prev) => ({
-      ...prev,
-      orders: prev.orders.map((o) => (o.id === id ? (data.order ?? { ...o, ...patch }) : o)),
-    }));
-    const label = [patch.status, patch.paymentStatus].filter(Boolean).join(" / ");
-    showToast(`Order ${id} updated${label ? ` (${label})` : ""}`);
   };
 
   const handleClearDemoData = async () => {
-    const res = await fetch("/api/admin/ops-reset", {
-      method: "POST",
-    });
-    if (res.status === 401) {
-      router.replace("/admin/login");
-      return;
+    try {
+      const res = await fetch("/api/admin/ops-reset", {
+        method: "POST",
+      });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      if (!res.ok) {
+        showToast("Failed to clear demo orders and inquiries");
+        return;
+      }
+      const data = await res.json();
+      if (data.ops) {
+        setOps(data.ops);
+      }
+      showToast("Cleared sample demo orders and inquiries");
+    } catch {
+      showToast("Network error clearing demo data");
     }
-    if (!res.ok) {
-      showToast("Failed to clear demo orders and inquiries");
-      return;
-    }
-    const data = await res.json();
-    if (data.ops) {
-      setOps(data.ops);
-    }
-    showToast("Cleared demo orders and inquiries");
   };
 
   const handleDeleteOrder = async (id: string) => {
     if (!window.confirm(`Delete order ${id} permanently?`)) return;
-    const res = await fetch(`/api/admin/orders?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.status === 401) {
-      router.replace("/admin/login");
-      return;
+    try {
+      const res = await fetch(`/api/admin/orders?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      if (!res.ok) {
+        showToast("Failed to delete order");
+        return;
+      }
+      setOps((prev) => ({
+        ...prev,
+        orders: prev.orders.filter((o) => o.id !== id),
+      }));
+      showToast(`Order ${id} removed`);
+    } catch {
+      showToast("Network error deleting order");
     }
-    if (!res.ok) {
-      showToast("Failed to delete order");
-      return;
-    }
-    setOps((prev) => ({
-      ...prev,
-      orders: prev.orders.filter((o) => o.id !== id),
-    }));
-    showToast(`Order ${id} removed`);
   };
 
   const handleUpdateInquiryStatus = async (
     id: string,
     status: InquiryStatus
   ) => {
-    const res = await fetch("/api/admin/inbox", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    });
-    if (res.status === 401) {
-      router.replace("/admin/login");
-      return;
+    try {
+      const res = await fetch("/api/admin/inbox", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      if (!res.ok) {
+        showToast("Failed to update inquiry");
+        return;
+      }
+      setOps((prev) => ({
+        ...prev,
+        inquiries: prev.inquiries.map((i) =>
+          i.id === id ? { ...i, status } : i
+        ),
+      }));
+      showToast(`Inquiry marked as ${status}`);
+    } catch {
+      showToast("Network error updating inquiry");
     }
-    if (!res.ok) {
-      showToast("Failed to update inquiry");
-      return;
-    }
-    setOps((prev) => ({
-      ...prev,
-      inquiries: prev.inquiries.map((i) =>
-        i.id === id ? { ...i, status } : i
-      ),
-    }));
-    showToast(`Inquiry marked as ${status}`);
   };
 
   const handleDeleteInboxItem = async (
     kind: "inquiry" | "subscriber",
     id: string
   ) => {
-    const res = await fetch("/api/admin/inbox", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind, id }),
-    });
-    if (res.status === 401) {
-      router.replace("/admin/login");
-      return;
+    try {
+      const res = await fetch("/api/admin/inbox", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, id }),
+      });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      if (!res.ok) {
+        showToast("Failed to remove item");
+        return;
+      }
+      setOps((prev) => ({
+        ...prev,
+        inquiries:
+          kind === "inquiry"
+            ? prev.inquiries.filter((i) => i.id !== id)
+            : prev.inquiries,
+        subscribers:
+          kind === "subscriber"
+            ? prev.subscribers.filter((s) => s.id !== id)
+            : prev.subscribers,
+      }));
+      showToast(
+        kind === "inquiry" ? "Inquiry deleted" : "Subscriber removed"
+      );
+    } catch {
+      showToast("Network error removing item");
     }
-    if (!res.ok) {
-      showToast("Failed to remove item");
-      return;
-    }
-    setOps((prev) => ({
-      ...prev,
-      inquiries:
-        kind === "inquiry"
-          ? prev.inquiries.filter((i) => i.id !== id)
-          : prev.inquiries,
-      subscribers:
-        kind === "subscriber"
-          ? prev.subscribers.filter((s) => s.id !== id)
-          : prev.subscribers,
-    }));
-    showToast(
-      kind === "inquiry" ? "Inquiry deleted" : "Subscriber removed"
-    );
   };
 
   const handleSaveSettings = async (nextSettings: StoreSettings) => {
-    const res = await fetch("/api/admin/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(nextSettings),
-    });
-    if (res.status === 401) {
-      router.replace("/admin/login");
-      return;
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(nextSettings),
+      });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      if (!res.ok) {
+        showToast("Failed to save store settings");
+        return;
+      }
+      const data = (await res.json()) as { settings: StoreSettings };
+      setOps((prev) => ({ ...prev, settings: data.settings }));
+      await refreshStoreSettings();
+      showToast("Exchange rates, shipping & promo codes saved live");
+    } catch {
+      showToast("Network error saving store settings");
     }
-    if (!res.ok) {
-      showToast("Failed to save store settings");
-      return;
-    }
-    const data = (await res.json()) as { settings: StoreSettings };
-    setOps((prev) => ({ ...prev, settings: data.settings }));
-    await refreshStoreSettings();
-    showToast("Exchange rates, shipping & promo codes saved live");
   };
 
   const openPicker = (cb: (url: string) => void) => {
@@ -524,7 +564,7 @@ export default function AdminClient({
     <div className={styles.shell}>
       {/* Desktop Sidebar */}
       <aside className={styles.sidebar} aria-label="Admin Studio Sidebar">
-        <div>
+        <div style={{ flex: 1, overflowY: "auto", minHeight: 0, paddingRight: "2px" }}>
           <div className={styles.sidebarBrand}>
             <div className={styles.brandIcon}>
               <Image
@@ -814,6 +854,7 @@ export default function AdminClient({
           {tab === "gallery" && (
             <LookbookEditor
               gallery={content.gallery}
+              products={content.products}
               onUpdateItem={updateGalleryItem}
               onAddLook={handleAddGalleryLook}
               onRemoveLook={removeGalleryItem}
@@ -834,6 +875,7 @@ export default function AdminClient({
 
           {tab === "settings" && (
             <SettingsSection
+              key={JSON.stringify(ops.settings)}
               settings={ops.settings}
               integrations={integrations}
               onSaveSettings={handleSaveSettings}

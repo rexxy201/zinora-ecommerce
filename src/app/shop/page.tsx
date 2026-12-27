@@ -14,6 +14,7 @@ export const metadata: Metadata = {
 export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
   const params = await searchParams;
   const rawCat = typeof params.category === "string" ? params.category : "";
+  const rawQuery = typeof params.q === "string" ? params.q.trim() : "";
   const isSaved = params.saved === "1";
 
   let initialTab: ShopFilterTab = "all";
@@ -27,9 +28,10 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
 
   return (
     <ShopClient
-      key={initialTab}
+      key={`${initialTab}-${rawQuery}`}
       products={content.products}
       initialTab={initialTab}
+      initialQuery={rawQuery}
     />
   );
 }

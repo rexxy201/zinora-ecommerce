@@ -88,9 +88,15 @@ export default function ProductCard({ product }: ProductCardProps) {
             type="button"
             className={styles.addHoverBtn}
             disabled={isOutOfStock}
-            onClick={() => addToCart(product, defaultColor, defaultSize, 1)}
+            onClick={() => {
+              if (product.colors.length > 1 || product.sizes.length > 1) {
+                openQuickAdd(product);
+              } else {
+                addToCart(product, defaultColor, defaultSize, 1);
+              }
+            }}
           >
-            {isOutOfStock ? "Sold Out" : "Add to Cart"}
+            {isOutOfStock ? "Sold Out" : "Select Options"}
           </button>
         </div>
 

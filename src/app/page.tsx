@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getStoreContent } from "@/lib/content-store";
-import { getOpsData } from "@/lib/ops-store";
+import { getStoreSettings } from "@/lib/ops-store";
 import HeroSlider from "@/components/HeroSlider";
 import ProductCard from "@/components/ProductCard";
 import TestimonialSlider from "@/components/TestimonialSlider";
@@ -13,9 +13,9 @@ import styles from "./page.module.css";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [{ heroSlides, collections, about, products, gallery }, ops] =
-    await Promise.all([getStoreContent(), getOpsData()]);
-  const { business } = ops.settings;
+  const [{ heroSlides, collections, about, products, gallery }, settings] =
+    await Promise.all([getStoreContent(), getStoreSettings()]);
+  const { business } = settings;
 
   const menCol = collections.find((c) => c.id === "men");
   const womenCol = collections.find((c) => c.id === "women");

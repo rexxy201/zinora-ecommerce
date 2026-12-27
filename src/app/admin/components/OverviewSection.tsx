@@ -45,7 +45,13 @@ export default function OverviewSection({
   const [nowMs] = useState(() => Date.now());
 
   const activeOrders = useMemo(
-    () => orders.filter((o) => o.status !== "Cancelled"),
+    () =>
+      orders.filter(
+        (o) =>
+          o.status !== "Cancelled" &&
+          o.paymentStatus !== "Refunded" &&
+          o.paymentStatus !== "Pending Payment"
+      ),
     [orders]
   );
 
@@ -92,7 +98,10 @@ export default function OverviewSection({
       for (let i = 6; i >= 0; i--) {
         const d = new Date(nowMs - i * 86400000);
         const dayKey = d.toISOString().slice(0, 10);
-        const label = d.toLocaleDateString("en-US", { weekday: "short" });
+        const label = d.toLocaleDateString("en-US", {
+          weekday: "short",
+          timeZone: "UTC",
+        });
         const dayOrders = periodOrders.filter(
           (o) => o.createdAt.slice(0, 10) === dayKey
         );
@@ -120,6 +129,7 @@ export default function OverviewSection({
           : new Date(endMs).toLocaleDateString("en-US", {
               month: "short",
               day: "numeric",
+              timeZone: "UTC",
             });
       buckets.push({
         label,
@@ -321,8 +331,18 @@ export default function OverviewSection({
               return (
                 <g
                   key={pt.label}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${pt.label}: ${format(pt.revenueNGN)}, ${pt.count} orders`}
+                  aria-pressed={isSel}
                   style={{ cursor: "pointer" }}
                   onClick={() => setSelectedBarIdx(idx)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedBarIdx(idx);
+                    }
+                  }}
                 >
                   <rect
                     x={x}

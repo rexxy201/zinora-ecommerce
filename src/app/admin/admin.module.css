@@ -20,7 +20,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .sidebarBrand {
@@ -29,7 +29,8 @@
   gap: 10px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 18px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
 }
 
 .brandIcon {
@@ -119,11 +120,12 @@
 }
 
 .sidebarFooter {
-  padding-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .statusPill {
@@ -233,6 +235,12 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.currSwitch:hover {
+  border-color: var(--accent);
 }
 
 .publishBtn {
@@ -265,6 +273,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: var(--transition);
+}
+
+.lockIconBtn:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--white);
 }
 
 .dirtyBanner {
@@ -379,8 +394,11 @@
 }
 
 .searchInput:focus {
-  outline: none;
   border-color: var(--accent);
+}
+
+.searchInput:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* KPI Grid */
@@ -646,9 +664,14 @@
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
-  outline: none;
   border-color: var(--accent);
   background: var(--white);
+}
+
+.field input:focus:not(:focus-visible),
+.field select:focus:not(:focus-visible),
+.field textarea:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .field textarea {
@@ -1085,11 +1108,6 @@
     gap: 16px;
   }
 
-  .cardGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
-  }
-
   .aboutPanel {
     grid-template-columns: 300px 1fr;
     gap: 28px;
@@ -1102,5 +1120,12 @@
   .promoAddGrid {
     grid-template-columns: 1fr 110px 1.4fr auto;
     align-items: end;
+  }
+}
+
+@media (min-width: 1280px) {
+  .cardGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
   }
 }

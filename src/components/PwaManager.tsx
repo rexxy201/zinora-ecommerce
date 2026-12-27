@@ -34,7 +34,7 @@ export default function PwaManager() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    if ("serviceWorker" in navigator) {
+    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {
         // Ignore SW registration failure in unsupported environments
       });
@@ -78,7 +78,7 @@ export default function PwaManager() {
           <div className={styles.installInfo}>
             <span className={styles.installTitle}>Install Zinora Fits App</span>
             <span className={styles.installSub}>
-              Fast mobile shopping &amp; offline lookbook access
+              Fast shopping &amp; offline lookbook access
             </span>
           </div>
           <div className={styles.installActions}>

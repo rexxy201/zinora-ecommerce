@@ -229,25 +229,49 @@ export default function TrackOrderClient({
             </div>
 
             <div className={styles.totals}>
-              <div>
-                <span>Total</span>
-                <strong>{format(order.totalNGN)}</strong>
+              <div className={styles.totalsBreakdown}>
+                <div className={styles.totalsLine}>
+                  <span>Subtotal</span>
+                  <span>{format(order.subtotalNGN)}</span>
+                </div>
+                {order.discountNGN > 0 && (
+                  <div className={styles.totalsLine}>
+                    <span>
+                      Promo {order.promoCode ? `(${order.promoCode})` : ""}
+                    </span>
+                    <span>&minus;{format(order.discountNGN)}</span>
+                  </div>
+                )}
+                <div className={styles.totalsLine}>
+                  <span>Express Delivery</span>
+                  <span>
+                    {order.shippingNGN === 0
+                      ? "Free"
+                      : format(order.shippingNGN)}
+                  </span>
+                </div>
+                <div className={styles.totalsGrand}>
+                  <span>Total</span>
+                  <strong>{format(order.totalNGN)}</strong>
+                </div>
               </div>
-              {digits && (
-                <a
-                  href={`https://wa.me/${digits}?text=${encodeURIComponent(
-                    `Hello Zinora Atelier, checking in on Order ${order.id}.`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-outline-dark"
-                >
-                  Message Atelier About This Order
-                </a>
-              )}
-              <Link href="/shop" className="link-underline">
-                Continue Exploring Collection
-              </Link>
+              <div className={styles.totalsActions}>
+                {digits && (
+                  <a
+                    href={`https://wa.me/${digits}?text=${encodeURIComponent(
+                      `Hello Zinora Atelier, checking in on Order ${order.id}.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-outline-dark"
+                  >
+                    Message Atelier About This Order
+                  </a>
+                )}
+                <Link href="/shop" className="link-underline">
+                  Continue Exploring Collection
+                </Link>
+              </div>
             </div>
           </div>
         )}

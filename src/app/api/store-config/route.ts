@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { getOpsData } from "@/lib/ops-store";
-import { isPaystackConfigured } from "@/lib/paystack";
+import { getStoreSettings } from "@/lib/ops-store";
+import { getPaystackCurrencyMode, isPaystackConfigured } from "@/lib/paystack";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const { settings } = await getOpsData();
+  const settings = await getStoreSettings();
   return NextResponse.json({
     freeShippingThresholdNGN: settings.freeShippingThresholdNGN,
     flatShippingNGN: settings.flatShippingNGN,
@@ -13,5 +13,6 @@ export async function GET() {
     ngnPerGBP: settings.ngnPerGBP,
     business: settings.business,
     paystackEnabled: isPaystackConfigured(),
+    paystackCurrencyMode: getPaystackCurrencyMode(),
   });
 }

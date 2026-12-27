@@ -168,18 +168,18 @@ function normalizeContent(
     about: parsed.about
       ? { ...defaults.about, ...parsed.about }
       : defaults.about,
-    products:
-      Array.isArray(parsed.products) && parsed.products.length > 0
-        ? parsed.products
-        : defaults.products,
-    gallery:
-      Array.isArray(parsed.gallery) && parsed.gallery.length > 0
-        ? parsed.gallery
-        : defaults.gallery,
+    products: Array.isArray(parsed.products)
+      ? parsed.products
+      : defaults.products,
+    gallery: Array.isArray(parsed.gallery)
+      ? parsed.gallery
+      : defaults.gallery,
   };
 }
 
-export async function getStoreContent(): Promise<StoreContent> {
+export async function getStoreContent(opts?: {
+  strict?: boolean;
+}): Promise<StoreContent> {
   const defaults = getDefaultStoreContent();
 
   if (isSupabaseConfigured()) {
@@ -192,7 +192,8 @@ export async function getStoreContent(): Promise<StoreContent> {
         return normalizeContent(rows[0].value, defaults);
       }
       return defaults;
-    } catch {
+    } catch (err) {
+      if (opts?.strict) throw err;
       return defaults;
     }
   }
@@ -201,7 +202,11 @@ export async function getStoreContent(): Promise<StoreContent> {
     const raw = await fs.readFile(DATA_FILE, "utf-8");
     const parsed = JSON.parse(raw) as Partial<StoreContent>;
     return normalizeContent(parsed, defaults);
-  } catch {
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (opts?.strict && code && code !== "ENOENT") {
+      throw err;
+    }
     return defaults;
   }
 }
@@ -215,8 +220,44 @@ export async function saveStoreContent(content: StoreContent): Promise<void> {
     });
     return;
   }
+  if (process.env.VERCEL === "1") {
+    throw new Error(
+      "Persistent writes on Vercel require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment Variables."
+    );
+  }
   await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(DATA_FILE, JSON.stringify(content, null, 2), "utf-8");
+  const tmpFile = `${DATA_FILE}.${process.pid}.${Date.now()}.tmp`;
+  await fs.writeFile(tmpFile, JSON.stringify(content, null, 2), "utf-8");
+  await fs.rename(tmpFile, DATA_FILE);
+}
+
+export async function decrementCatalogStock(
+  items: { slug: string; quantity: number }[]
+): Promise<boolean> {
+  if (items.length === 0) return false;
+  const content = await getStoreContent({ strict: true });
+
+  let stockUpdated = false;
+  const updatedProducts = content.products.map((prod) => {
+    const orderedQty = items
+      .filter((i) => i.slug === prod.slug)
+      .reduce((s, i) => s + i.quantity, 0);
+    if (orderedQty > 0 && typeof prod.stockCount === "number") {
+      stockUpdated = true;
+      const nextStock = Math.max(0, prod.stockCount - orderedQty);
+      return {
+        ...prod,
+        stockCount: nextStock,
+        inStock: nextStock > 0,
+      };
+    }
+    return prod;
+  });
+
+  if (stockUpdated) {
+    await saveStoreContent({ ...content, products: updatedProducts });
+  }
+  return stockUpdated;
 }
 
 export async function resetStoreContent(): Promise<StoreContent> {

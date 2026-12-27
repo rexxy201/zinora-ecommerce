@@ -88,6 +88,7 @@
 .mainImage {
   position: relative;
   aspect-ratio: 3 / 4;
+  max-height: min(640px, 72vh);
   border: 1px solid var(--border);
   overflow: hidden;
   background: var(--surface);
@@ -95,6 +96,7 @@
 
 .thumbRow {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -401,6 +403,11 @@
     margin-bottom: 28px;
   }
 
+  .grid {
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 36px;
+  }
+
   .mobileSwipeGallery,
   .mobileBuyBar {
     display: none;
@@ -410,19 +417,22 @@
     display: flex;
   }
 
+  .swatchBtn:hover {
+    border-color: var(--accent-light);
+  }
+
   .relatedGrid {
     grid-template-columns: repeat(2, 1fr);
     gap: 22px;
   }
 }
 
-@media (min-width: 961px) {
+@media (min-width: 1024px) {
   .page {
     padding-top: 106px;
   }
 
   .grid {
-    grid-template-columns: 1.05fr 0.95fr;
     gap: 56px;
   }
 

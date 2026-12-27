@@ -194,11 +194,12 @@
 @media (min-width: 769px) {
   .section {
     padding: 88px 0;
+    scroll-margin-top: 84px;
   }
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 24px;
     overflow: visible;
     margin: 0;
@@ -220,5 +221,12 @@
 
   .lightboxInfo {
     padding: 40px 36px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
   }
 }

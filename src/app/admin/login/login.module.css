@@ -97,7 +97,7 @@
   font-size: 14px;
 }
 
-.inputRow input:focus {
+.inputRow input:focus:not(:focus-visible) {
   outline: none;
 }
 
@@ -111,6 +111,11 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.toggleBtn:hover {
+  background: var(--accent-soft);
 }
 
 .error {
@@ -166,6 +171,12 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  transition: var(--transition);
+}
+
+.fillBtn:hover {
+  background: var(--accent);
+  color: var(--white);
 }
 
 .customNote {

@@ -1,6 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import { decrementCatalogStock } from "@/lib/content-store";
 import { sendOrderConfirmationEmails } from "@/lib/email";
-import { getOpsData, markOrderPaid } from "@/lib/ops-store";
+import { getStoreSettings, markOrderPaid } from "@/lib/ops-store";
 import {
   isPaystackConfigured,
   verifyPaystackWebhookSignature,
@@ -24,17 +26,36 @@ export async function POST(request: Request) {
   try {
     const event = JSON.parse(rawBody) as {
       event?: string;
-      data?: { reference?: string };
+      data?: { reference?: string; amount?: number; currency?: string };
     };
 
     if (event.event === "charge.success" && event.data?.reference) {
-      const [{ order, newlyPaid }, ops] = await Promise.all([
-        markOrderPaid(event.data.reference, "Paystack"),
-        getOpsData(),
+      const [{ order, newlyPaid, mismatch }, settings] = await Promise.all([
+        markOrderPaid(event.data.reference, "Paystack", {
+          amountMinor:
+            typeof event.data.amount === "number"
+              ? event.data.amount
+              : undefined,
+          currency:
+            typeof event.data.currency === "string"
+              ? event.data.currency
+              : undefined,
+        }),
+        getStoreSettings(),
       ]);
 
-      if (order && newlyPaid) {
-        void sendOrderConfirmationEmails(order, ops.settings.business);
+      if (mismatch) {
+        console.warn(
+          `Paystack webhook amount/currency mismatch for reference ${event.data.reference}`
+        );
+      } else if (order && newlyPaid) {
+        const stockUpdated = await decrementCatalogStock(order.items);
+        if (stockUpdated) {
+          revalidatePath("/", "layout");
+        }
+        after(async () => {
+          await sendOrderConfirmationEmails(order, settings.business, settings);
+        });
       }
     }
 

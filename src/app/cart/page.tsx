@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useStore } from "@/context/StoreContext";
@@ -14,7 +14,7 @@ interface AppliedPromo {
 interface ConfirmedOrder {
   id: string;
   customerName: string;
-  email: string;
+  email?: string;
   totalNGN: number;
   paymentStatus?: string;
 }
@@ -40,13 +40,57 @@ export default function CartPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
-  const [country, setCountry] = useState("NG");
+  const [countryOverride, setCountryOverride] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrder | null>(
     null
+  );
+  const [pendingRef, setPendingRef] = useState<string | null>(null);
+  const [verifyingRef, setVerifyingRef] = useState(false);
+
+  const defaultCountry =
+    currency === "GBP" ? "GB" : currency === "USD" ? "US" : "NG";
+  const country = countryOverride ?? defaultCountry;
+
+  const verifyReference = useCallback(
+    async (ref: string) => {
+      setVerifyingRef(true);
+      setCheckoutError(null);
+      try {
+        const res = await fetch(
+          `/api/payments/paystack/verify?reference=${encodeURIComponent(ref)}`,
+          { cache: "no-store" }
+        );
+        const data = (await res.json().catch(() => null)) as {
+          verified?: boolean;
+          order?: ConfirmedOrder;
+          error?: string;
+        } | null;
+
+        if (res.ok && data?.verified && data.order) {
+          setConfirmedOrder(data.order);
+          setPendingRef(null);
+          clearCart();
+          showToast(`Payment confirmed for ${data.order.id}`);
+          window.history.replaceState({}, "", "/cart");
+        } else {
+          setPendingRef(ref);
+          setCheckoutError(
+            data?.error ||
+              "Payment was not confirmed yet. You can retry verification below."
+          );
+        }
+      } catch {
+        setPendingRef(ref);
+        setCheckoutError("Unable to verify payment status right now.");
+      } finally {
+        setVerifyingRef(false);
+      }
+    },
+    [clearCart, showToast]
   );
 
   // Verify Paystack return redirect (?reference=...) asynchronously
@@ -57,34 +101,15 @@ export default function CartPage() {
     if (!ref) return;
 
     let cancelled = false;
-    fetch(
-      `/api/payments/paystack/verify?reference=${encodeURIComponent(ref)}`,
-      { cache: "no-store" }
-    )
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { verified?: boolean; order?: ConfirmedOrder } | null) => {
-        if (cancelled) return;
-        if (data?.verified && data.order) {
-          setConfirmedOrder(data.order);
-          clearCart();
-          showToast(`Payment confirmed for ${data.order.id}`);
-          window.history.replaceState({}, "", "/cart");
-        } else {
-          setCheckoutError(
-            "Payment was not confirmed yet. You can retry checkout below."
-          );
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setCheckoutError("Unable to verify payment status right now.");
-        }
-      });
-
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        void verifyReference(ref);
+      }
+    });
     return () => {
       cancelled = true;
     };
-  }, [clearCart, showToast]);
+  }, [verifyReference]);
 
   const discountRate = appliedPromo ? appliedPromo.discountPercent / 100 : 0;
   const discountNGN = Math.round(subtotalNGN * discountRate);
@@ -134,7 +159,7 @@ export default function CartPage() {
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     setCheckoutError(null);
-    if (cart.length === 0) return;
+    if (cart.length === 0 || verifyingRef) return;
 
     setSubmitting(true);
     try {
@@ -153,12 +178,9 @@ export default function CartPage() {
           promoCode: appliedPromo?.code,
           items: cart.map((item) => ({
             slug: item.slug,
-            name: item.name,
-            image: item.image,
             color: item.color,
             size: item.size,
             quantity: item.quantity,
-            priceNGN: item.priceNGN,
           })),
         }),
       });
@@ -196,6 +218,11 @@ export default function CartPage() {
     ""
   );
 
+  const showNgnSettlementNotice =
+    storeSettings.paystackEnabled &&
+    storeSettings.paystackCurrencyMode === "ngn" &&
+    currency !== "NGN";
+
   return (
     <div className={styles.page}>
       <div className="container">
@@ -204,7 +231,18 @@ export default function CartPage() {
           <h1>Your Shopping Bag</h1>
         </div>
 
-        {confirmedOrder ? (
+        {verifyingRef && (
+          <div className={styles.confirmed} role="status">
+            <span className={styles.orderTag}>Verifying Payment</span>
+            <h2>Confirming Your Paystack Transaction&hellip;</h2>
+            <p>
+              Please hold for a moment while we confirm your payment with the
+              Lagos atelier. Do not submit a second order.
+            </p>
+          </div>
+        )}
+
+        {!verifyingRef && confirmedOrder ? (
           <div className={styles.confirmed} role="status">
             <span className={styles.orderTag}>{confirmedOrder.id}</span>
             <h2>
@@ -215,8 +253,14 @@ export default function CartPage() {
             <p>
               Thank you, <strong>{confirmedOrder.customerName}</strong>. Your
               order for <strong>{format(confirmedOrder.totalNGN)}</strong> has
-              been recorded with the Lagos atelier and sent to{" "}
-              <strong>{confirmedOrder.email}</strong>.
+              been recorded with the Lagos atelier
+              {confirmedOrder.email ? (
+                <>
+                  {" "}
+                  and sent to <strong>{confirmedOrder.email}</strong>
+                </>
+              ) : null}
+              .
             </p>
             <div
               style={{
@@ -246,7 +290,7 @@ export default function CartPage() {
               )}
             </div>
           </div>
-        ) : cart.length === 0 ? (
+        ) : !verifyingRef && cart.length === 0 ? (
           <div className={styles.empty}>
             <h2>Your bag is currently empty</h2>
             <p>
@@ -257,9 +301,22 @@ export default function CartPage() {
               Explore Collection
             </Link>
           </div>
-        ) : (
+        ) : !verifyingRef ? (
           <div className={styles.grid}>
             <div className={styles.itemsList}>
+              {pendingRef && checkoutError && (
+                <div className={styles.verifyAlert} role="alert">
+                  <p>{checkoutError}</p>
+                  <button
+                    type="button"
+                    className="btn btn-outline-dark"
+                    onClick={() => void verifyReference(pendingRef)}
+                  >
+                    Retry Verification
+                  </button>
+                </div>
+              )}
+
               {cart.map((item) => (
                 <div key={item.id} className={styles.row}>
                   <Link
@@ -307,6 +364,7 @@ export default function CartPage() {
                           <button
                             type="button"
                             className={styles.qtyBtn}
+                            disabled={item.quantity >= 50}
                             onClick={() => updateQuantity(item.id, 1)}
                             aria-label={`Increase quantity of ${item.name}`}
                           >
@@ -375,10 +433,22 @@ export default function CartPage() {
                 </button>
               </form>
               {appliedPromo && (
-                <span className={styles.promoApplied}>
-                  {appliedPromo.code} applied ({appliedPromo.discountPercent}%
-                  off)
-                </span>
+                <div className={styles.promoAppliedRow}>
+                  <span className={styles.promoApplied}>
+                    {appliedPromo.code} applied ({appliedPromo.discountPercent}%
+                    off)
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.removeBtn}
+                    onClick={() => {
+                      setAppliedPromo(null);
+                      setPromoInput("");
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
               )}
 
               {/* Client & Delivery Details */}
@@ -386,71 +456,117 @@ export default function CartPage() {
                 <div className={styles.checkoutHeading}>
                   Client &amp; Delivery Details
                 </div>
-                <input
-                  type="text"
-                  required
-                  placeholder="Full Name *"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  className={styles.checkoutInput}
-                />
-                <div className={styles.checkoutRow}>
+
+                <div className={styles.checkoutField}>
+                  <label htmlFor="checkout-name">Full Name *</label>
                   <input
-                    type="email"
-                    required
-                    placeholder="Email Address *"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className={styles.checkoutInput}
-                  />
-                  <input
-                    type="tel"
-                    required
-                    placeholder="Phone / WhatsApp *"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className={styles.checkoutInput}
-                  />
-                </div>
-                <div className={styles.checkoutRow}>
-                  <input
+                    id="checkout-name"
                     type="text"
                     required
-                    placeholder="City / State *"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
+                    autoComplete="name"
+                    placeholder="Full Name"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
                     className={styles.checkoutInput}
                   />
-                  <select
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
-                    aria-label="Destination country"
-                    className={styles.checkoutInput}
-                  >
-                    <option value="NG">Nigeria</option>
-                    <option value="GB">United Kingdom</option>
-                    <option value="JE">UK Territory (Jersey/Crown)</option>
-                    <option value="US">United States</option>
-                    <option value="OTHER">International</option>
-                  </select>
                 </div>
-                <input
-                  type="text"
-                  required
-                  placeholder="Street Delivery Address *"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className={styles.checkoutInput}
-                />
-                <textarea
-                  rows={2}
-                  placeholder="Tailoring or fit notes (optional)"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className={styles.checkoutInput}
-                />
 
-                {checkoutError && (
+                <div className={styles.checkoutRow}>
+                  <div className={styles.checkoutField}>
+                    <label htmlFor="checkout-email">Email Address *</label>
+                    <input
+                      id="checkout-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className={styles.checkoutInput}
+                    />
+                  </div>
+                  <div className={styles.checkoutField}>
+                    <label htmlFor="checkout-phone">Phone / WhatsApp *</label>
+                    <input
+                      id="checkout-phone"
+                      type="tel"
+                      required
+                      autoComplete="tel"
+                      placeholder="+234..."
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className={styles.checkoutInput}
+                    />
+                  </div>
+                </div>
+
+                <div className={styles.checkoutRow}>
+                  <div className={styles.checkoutField}>
+                    <label htmlFor="checkout-city">City / State *</label>
+                    <input
+                      id="checkout-city"
+                      type="text"
+                      required
+                      autoComplete="address-level2"
+                      placeholder="City / State"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className={styles.checkoutInput}
+                    />
+                  </div>
+                  <div className={styles.checkoutField}>
+                    <label htmlFor="checkout-country">Destination *</label>
+                    <select
+                      id="checkout-country"
+                      value={country}
+                      onChange={(e) => setCountryOverride(e.target.value)}
+                      className={styles.checkoutInput}
+                    >
+                      <option value="NG">Nigeria</option>
+                      <option value="GB">United Kingdom</option>
+                      <option value="JE">UK Territory</option>
+                      <option value="US">United States</option>
+                      <option value="OTHER">International</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className={styles.checkoutField}>
+                  <label htmlFor="checkout-address">Street Address *</label>
+                  <input
+                    id="checkout-address"
+                    type="text"
+                    required
+                    autoComplete="street-address"
+                    placeholder="Street Delivery Address"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    className={styles.checkoutInput}
+                  />
+                </div>
+
+                <div className={styles.checkoutField}>
+                  <label htmlFor="checkout-notes">
+                    Tailoring / Fit Notes (Optional)
+                  </label>
+                  <textarea
+                    id="checkout-notes"
+                    rows={2}
+                    placeholder="Sleeve length, hem preference, event date..."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    className={styles.checkoutInput}
+                  />
+                </div>
+
+                {showNgnSettlementNotice && (
+                  <p className={styles.settlementNote}>
+                    Card checkout settles securely in Nigerian Naira (₦
+                    {totalNGN.toLocaleString("en-NG")}) via Paystack.
+                  </p>
+                )}
+
+                {checkoutError && !pendingRef && (
                   <p className={styles.checkoutError}>{checkoutError}</p>
                 )}
 
@@ -479,7 +595,7 @@ export default function CartPage() {
               </p>
             </aside>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

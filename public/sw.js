@@ -1,12 +1,13 @@
-const CACHE_VERSION = "zinora-pwa-v2";
+const CACHE_VERSION = "zinora-pwa-v3";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 
+const MAX_IMAGE_ENTRIES = 80;
+const MAX_PAGE_ENTRIES = 30;
+const NAV_TIMEOUT_MS = 4500;
+
 const PRECACHE_URLS = [
-  "/",
-  "/shop",
-  "/cart",
   "/offline",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
@@ -19,6 +20,37 @@ const PRECACHE_URLS = [
   "/images/women-boubou.jpg",
   "/images/men-linen.jpg",
 ];
+
+async function trimCache(cacheName, maxEntries) {
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    if (keys.length > maxEntries) {
+      const excess = keys.length - maxEntries;
+      await Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)));
+    }
+  } catch {
+    // Ignore cache trim errors
+  }
+}
+
+async function fetchWithTimeout(request, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(request, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function isSupabasePublicImage(url) {
+  return (
+    url.protocol === "https:" &&
+    url.hostname.endsWith(".supabase.co") &&
+    url.pathname.startsWith("/storage/v1/object/public/")
+  );
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -60,15 +92,22 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  const sameOrigin = url.origin === self.location.origin;
+  const supabaseImage = !sameOrigin && isSupabasePublicImage(url);
 
-  // Never cache Admin Studio or Admin API mutations/reads
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin")) {
+  if (!sameOrigin && !supabaseImage) return;
+
+  // Never cache Admin Studio or API mutations/reads
+  if (
+    sameOrigin &&
+    (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin"))
+  ) {
     return;
   }
 
-  // Images: Cache-First with background refresh so photos stay viewable offline
+  // Images (same-origin + Supabase Storage public bucket): Cache-First with background refresh
   if (
+    supabaseImage ||
     url.pathname.startsWith("/images/") ||
     url.pathname.startsWith("/uploads/") ||
     url.pathname.startsWith("/icons/")
@@ -78,15 +117,20 @@ self.addEventListener("fetch", (event) => {
         const cached =
           (await cache.match(request)) || (await caches.match(request));
         const networkFetch = fetch(request)
-          .then((res) => {
-            if (res && res.ok) {
-              cache.put(request, res.clone());
+          .then(async (res) => {
+            if (res && (res.ok || res.type === "opaque")) {
+              await cache.put(request, res.clone());
+              await trimCache(IMAGE_CACHE, MAX_IMAGE_ENTRIES);
             }
             return res;
           })
           .catch(() => cached);
 
-        return cached || networkFetch;
+        if (cached) {
+          event.waitUntil(networkFetch);
+          return cached;
+        }
+        return networkFetch;
       })
     );
     return;
@@ -99,33 +143,70 @@ self.addEventListener("fetch", (event) => {
         const cached = await cache.match(request);
         if (cached) return cached;
         const res = await fetch(request);
-        if (res && res.ok) cache.put(request, res.clone());
+        if (res && res.ok) await cache.put(request, res.clone());
         return res;
       })
     );
     return;
   }
 
-  // HTML Navigation: Network-First with fast timeout fallback to cache or /offline
+  // App Router RSC payload fetches: Network-First into PAGE_CACHE
+  if (request.headers.get("RSC") === "1") {
+    event.respondWith(
+      fetchWithTimeout(request, NAV_TIMEOUT_MS)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            event.waitUntil(
+              caches.open(PAGE_CACHE).then(async (cache) => {
+                await cache.put(request, copy);
+                await trimCache(PAGE_CACHE, MAX_PAGE_ENTRIES);
+              })
+            );
+          }
+          return res;
+        })
+        .catch(async () => {
+          const pageCache = await caches.open(PAGE_CACHE);
+          const cached = await pageCache.match(request);
+          return (
+            cached ||
+            new Response("Offline", {
+              status: 503,
+              headers: { "Content-Type": "text/plain" },
+            })
+          );
+        })
+    );
+    return;
+  }
+
+  // HTML Navigation: Network-First with timeout fallback (PAGE_CACHE before STATIC_CACHE)
   if (
     request.mode === "navigate" ||
     request.headers.get("accept")?.includes("text/html")
   ) {
     event.respondWith(
-      fetch(request)
+      fetchWithTimeout(request, NAV_TIMEOUT_MS)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(PAGE_CACHE).then((cache) => cache.put(request, copy));
+            event.waitUntil(
+              caches.open(PAGE_CACHE).then(async (cache) => {
+                await cache.put(request, copy);
+                await trimCache(PAGE_CACHE, MAX_PAGE_ENTRIES);
+              })
+            );
           }
           return res;
         })
         .catch(async () => {
+          const pageCache = await caches.open(PAGE_CACHE);
           const cached =
-            (await caches.match(request)) ||
-            (await caches.match(url.pathname)) ||
+            (await pageCache.match(request)) ||
+            (await pageCache.match(url.pathname)) ||
             (await caches.match("/offline")) ||
-            (await caches.match("/"));
+            (await pageCache.match("/"));
           return (
             cached ||
             new Response("Offline — please reconnect to view this page.", {

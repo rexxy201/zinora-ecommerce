@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { isUsingDefaultPasscode, requireAdminApi } from "@/lib/admin-auth";
+import {
+  isUsingDefaultPasscode,
+  isUsingDefaultSessionSecret,
+  requireAdminApi,
+} from "@/lib/admin-auth";
 import { isEmailConfigured } from "@/lib/email";
 import {
   getOpsData,
@@ -8,6 +12,7 @@ import {
   updateStoreSettings,
 } from "@/lib/ops-store";
 import { getPaystackMode } from "@/lib/paystack";
+import { isValidEmail, sanitizeHttpUrl } from "@/lib/security";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
 export async function GET() {
@@ -21,6 +26,7 @@ export async function GET() {
       paystackMode: getPaystackMode(),
       email: isEmailConfigured(),
       customPasscode: !isUsingDefaultPasscode(),
+      customSessionSecret: !isUsingDefaultSessionSecret(),
     },
   });
 }
@@ -55,32 +61,33 @@ export async function PUT(request: Request) {
                   Math.max(1, Number(p.discountPercent) || 10)
                 ),
                 active: Boolean(p.active),
-                description: (p.description || "").trim(),
+                description: (p.description || "").trim().slice(0, 180),
               })),
           }
         : {}),
       ...(body.business
         ? {
             business: {
-              brandEmail:
-                (body.business.brandEmail || "").trim() ||
-                "hello@zinorafits.com",
+              brandEmail: isValidEmail(body.business.brandEmail || "")
+                ? body.business.brandEmail.trim()
+                : "hello@zinorafits.com",
               phoneDisplay:
-                (body.business.phoneDisplay || "").trim() ||
-                "+234 800 ZINORA",
+                (body.business.phoneDisplay || "").trim().slice(0, 40) ||
+                "+234 800 946 672",
               whatsappNumber: (body.business.whatsappNumber || "")
                 .replace(/[^\d]/g, "")
-                .trim(),
+                .trim()
+                .slice(0, 20),
               studioAddress:
-                (body.business.studioAddress || "").trim() ||
+                (body.business.studioAddress || "").trim().slice(0, 180) ||
                 "Victoria Island, Lagos, Nigeria",
               atelierHours:
-                (body.business.atelierHours || "").trim() ||
+                (body.business.atelierHours || "").trim().slice(0, 100) ||
                 "Mon – Sat: 9AM – 6PM WAT",
-              instagramUrl: (body.business.instagramUrl || "").trim(),
-              tiktokUrl: (body.business.tiktokUrl || "").trim(),
-              xUrl: (body.business.xUrl || "").trim(),
-              facebookUrl: (body.business.facebookUrl || "").trim(),
+              instagramUrl: sanitizeHttpUrl(body.business.instagramUrl || ""),
+              tiktokUrl: sanitizeHttpUrl(body.business.tiktokUrl || ""),
+              xUrl: sanitizeHttpUrl(body.business.xUrl || ""),
+              facebookUrl: sanitizeHttpUrl(body.business.facebookUrl || ""),
             },
           }
         : {}),

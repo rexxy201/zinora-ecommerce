@@ -28,6 +28,7 @@ export interface PublicStoreSettings {
   ngnPerGBP: number;
   business: BusinessProfile;
   paystackEnabled: boolean;
+  paystackCurrencyMode: "ngn" | "multi";
 }
 
 export interface CartItem {
@@ -93,6 +94,25 @@ function isValidCurrency(val: string | null): val is CurrencyCode {
   return val === "NGN" || val === "USD" || val === "GBP";
 }
 
+function isValidCartItem(value: unknown): value is CartItem {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<CartItem>;
+  return (
+    typeof item.id === "string" &&
+    typeof item.slug === "string" &&
+    typeof item.name === "string" &&
+    typeof item.image === "string" &&
+    typeof item.color === "string" &&
+    typeof item.size === "string" &&
+    typeof item.priceNGN === "number" &&
+    Number.isFinite(item.priceNGN) &&
+    item.priceNGN >= 0 &&
+    typeof item.quantity === "number" &&
+    Number.isFinite(item.quantity) &&
+    item.quantity > 0
+  );
+}
+
 function subscribeStore(callback: () => void) {
   window.addEventListener("storage", callback);
   window.addEventListener(STORE_EVENT, callback);
@@ -128,7 +148,9 @@ function getCartSnapshot(): CartItem[] {
       return cachedCartParsed;
     }
     const parsed = JSON.parse(raw);
-    cachedCartParsed = Array.isArray(parsed) ? parsed : EMPTY_CART;
+    cachedCartParsed = Array.isArray(parsed)
+      ? parsed.filter(isValidCartItem)
+      : EMPTY_CART;
     return cachedCartParsed;
   } catch {
     return EMPTY_CART;
@@ -145,7 +167,9 @@ function getWishlistSnapshot(): string[] {
       return cachedWishlistParsed;
     }
     const parsed = JSON.parse(raw);
-    cachedWishlistParsed = Array.isArray(parsed) ? parsed : EMPTY_WISHLIST;
+    cachedWishlistParsed = Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === "string")
+      : EMPTY_WISHLIST;
     return cachedWishlistParsed;
   } catch {
     return EMPTY_WISHLIST;
@@ -176,6 +200,35 @@ function writeWishlist(next: string[]) {
   emitStoreChange();
 }
 
+function normalizePublicSettings(
+  data: Partial<PublicStoreSettings>
+): PublicStoreSettings {
+  return {
+    freeShippingThresholdNGN:
+      typeof data.freeShippingThresholdNGN === "number"
+        ? data.freeShippingThresholdNGN
+        : FREE_SHIPPING_THRESHOLD_NGN,
+    flatShippingNGN:
+      typeof data.flatShippingNGN === "number"
+        ? data.flatShippingNGN
+        : FLAT_SHIPPING_NGN,
+    ngnPerUSD:
+      typeof data.ngnPerUSD === "number" && data.ngnPerUSD > 0
+        ? data.ngnPerUSD
+        : DEFAULT_EXCHANGE_RATES.ngnPerUSD,
+    ngnPerGBP:
+      typeof data.ngnPerGBP === "number" && data.ngnPerGBP > 0
+        ? data.ngnPerGBP
+        : DEFAULT_EXCHANGE_RATES.ngnPerGBP,
+    business: data.business
+      ? { ...DEFAULT_BUSINESS_PROFILE, ...data.business }
+      : DEFAULT_BUSINESS_PROFILE,
+    paystackEnabled: Boolean(data.paystackEnabled),
+    paystackCurrencyMode:
+      data.paystackCurrencyMode === "multi" ? "multi" : "ngn",
+  };
+}
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const currency = useSyncExternalStore<CurrencyCode>(
     subscribeStore,
@@ -203,6 +256,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     ngnPerGBP: DEFAULT_EXCHANGE_RATES.ngnPerGBP,
     business: DEFAULT_BUSINESS_PROFILE,
     paystackEnabled: false,
+    paystackCurrencyMode: "ngn",
   });
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -219,28 +273,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .then((res) => (res.ok ? res.json() : null))
       .then((data: Partial<PublicStoreSettings> | null) => {
         if (cancelled || !data) return;
-        setStoreSettings({
-          freeShippingThresholdNGN:
-            typeof data.freeShippingThresholdNGN === "number"
-              ? data.freeShippingThresholdNGN
-              : FREE_SHIPPING_THRESHOLD_NGN,
-          flatShippingNGN:
-            typeof data.flatShippingNGN === "number"
-              ? data.flatShippingNGN
-              : FLAT_SHIPPING_NGN,
-          ngnPerUSD:
-            typeof data.ngnPerUSD === "number" && data.ngnPerUSD > 0
-              ? data.ngnPerUSD
-              : DEFAULT_EXCHANGE_RATES.ngnPerUSD,
-          ngnPerGBP:
-            typeof data.ngnPerGBP === "number" && data.ngnPerGBP > 0
-              ? data.ngnPerGBP
-              : DEFAULT_EXCHANGE_RATES.ngnPerGBP,
-          business: data.business
-            ? { ...DEFAULT_BUSINESS_PROFILE, ...data.business }
-            : DEFAULT_BUSINESS_PROFILE,
-          paystackEnabled: Boolean(data.paystackEnabled),
-        });
+        setStoreSettings(normalizePublicSettings(data));
       })
       .catch(() => {
         // Retain fallback settings while offline
@@ -255,39 +288,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/store-config", { cache: "no-store" });
       if (!res.ok) return;
       const data = (await res.json()) as Partial<PublicStoreSettings>;
-      setStoreSettings({
-        freeShippingThresholdNGN:
-          typeof data.freeShippingThresholdNGN === "number"
-            ? data.freeShippingThresholdNGN
-            : FREE_SHIPPING_THRESHOLD_NGN,
-        flatShippingNGN:
-          typeof data.flatShippingNGN === "number"
-            ? data.flatShippingNGN
-            : FLAT_SHIPPING_NGN,
-        ngnPerUSD:
-          typeof data.ngnPerUSD === "number" && data.ngnPerUSD > 0
-            ? data.ngnPerUSD
-            : DEFAULT_EXCHANGE_RATES.ngnPerUSD,
-        ngnPerGBP:
-          typeof data.ngnPerGBP === "number" && data.ngnPerGBP > 0
-            ? data.ngnPerGBP
-            : DEFAULT_EXCHANGE_RATES.ngnPerGBP,
-        business: data.business
-          ? { ...DEFAULT_BUSINESS_PROFILE, ...data.business }
-          : DEFAULT_BUSINESS_PROFILE,
-        paystackEnabled: Boolean(data.paystackEnabled),
-      });
+      setStoreSettings(normalizePublicSettings(data));
     } catch {
       // Ignore offline errors
     }
   }, []);
 
-  // Auto-detect visitor currency (Nigeria -> NGN, UK/Territories -> GBP, Others -> USD)
+  // Auto-detect visitor currency once (Nigeria -> NGN, UK/Territories -> GBP, Others -> USD)
   useEffect(() => {
     let cancelled = false;
     try {
       const manual = window.localStorage.getItem(CURRENCY_MANUAL_KEY);
       if (isValidCurrency(manual)) return;
+      const cachedAuto = window.localStorage.getItem(CURRENCY_AUTO_KEY);
+      if (isValidCurrency(cachedAuto)) return;
     } catch {
       // Ignore storage errors
     }
@@ -374,12 +388,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const addToCart = useCallback(
     (product: Product, color: string, size: string, quantity = 1) => {
       const id = `${product.slug}::${color}::${size}`;
+      const maxQty =
+        typeof product.stockCount === "number" && product.stockCount > 0
+          ? Math.min(50, product.stockCount)
+          : 50;
       const prev = getCartSnapshot();
       const existing = prev.find((item) => item.id === id);
       const next = existing
         ? prev.map((item) =>
             item.id === id
-              ? { ...item, quantity: item.quantity + quantity }
+              ? { ...item, quantity: Math.min(maxQty, item.quantity + quantity) }
               : item
           )
         : [
@@ -392,7 +410,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               image: product.image,
               color,
               size,
-              quantity,
+              quantity: Math.min(maxQty, Math.max(1, quantity)),
             },
           ];
       writeCart(next);
@@ -406,7 +424,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const prev = getCartSnapshot();
     const next = prev
       .map((item) =>
-        item.id === id ? { ...item, quantity: item.quantity + delta } : item
+        item.id === id
+          ? { ...item, quantity: Math.min(50, item.quantity + delta) }
+          : item
       )
       .filter((item) => item.quantity > 0);
     writeCart(next);

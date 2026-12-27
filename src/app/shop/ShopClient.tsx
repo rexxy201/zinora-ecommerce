@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import type { Category, Product } from "@/data/products";
 import { useStore } from "@/context/StoreContext";
 import ProductCard from "@/components/ProductCard";
@@ -9,17 +10,23 @@ import styles from "./shop.module.css";
 export type ShopFilterTab = "all" | Category | "saved";
 type SortOption = "featured" | "price-asc" | "price-desc";
 
-const BATCH_SIZE = 6;
+const BATCH_SIZE = 8;
 
 interface ShopClientProps {
   products: Product[];
   initialTab: ShopFilterTab;
+  initialQuery?: string;
 }
 
-export default function ShopClient({ products, initialTab }: ShopClientProps) {
+export default function ShopClient({
+  products,
+  initialTab,
+  initialQuery = "",
+}: ShopClientProps) {
+  const router = useRouter();
   const { wishlist, isWishlisted } = useStore();
   const [activeTab, setActiveTab] = useState<ShopFilterTab>(initialTab);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [sortBy, setSortBy] = useState<SortOption>("featured");
   const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -49,7 +56,9 @@ export default function ShopClient({ products, initialTab }: ShopClientProps) {
     if (sortBy === "price-desc") {
       return [...list].sort((a, b) => b.priceNGN - a.priceNGN);
     }
-    return [...list].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+    return [...list].sort(
+      (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+    );
   }, [products, activeTab, query, sortBy, isWishlisted]);
 
   const visibleProducts = filteredProducts.slice(0, visibleCount);
@@ -75,9 +84,24 @@ export default function ShopClient({ products, initialTab }: ShopClientProps) {
     return () => observer.disconnect();
   }, [hasMore, filteredProducts.length]);
 
+  const syncUrl = (nextTab: ShopFilterTab, nextQuery: string) => {
+    const params = new URLSearchParams();
+    if (nextTab === "saved") {
+      params.set("saved", "1");
+    } else if (nextTab !== "all") {
+      params.set("category", nextTab);
+    }
+    if (nextQuery.trim()) {
+      params.set("q", nextQuery.trim());
+    }
+    const qs = params.toString();
+    router.replace(qs ? `/shop?${qs}` : "/shop", { scroll: false });
+  };
+
   const handleTabChange = (nextTab: ShopFilterTab) => {
     setActiveTab(nextTab);
     setVisibleCount(BATCH_SIZE);
+    syncUrl(nextTab, query);
   };
 
   const handleQueryChange = (nextQuery: string) => {
@@ -95,6 +119,7 @@ export default function ShopClient({ products, initialTab }: ShopClientProps) {
     setQuery("");
     setSortBy("featured");
     setVisibleCount(BATCH_SIZE);
+    router.replace("/shop", { scroll: false });
   };
 
   const tabs: { id: ShopFilterTab; label: string }[] = [
@@ -118,7 +143,6 @@ export default function ShopClient({ products, initialTab }: ShopClientProps) {
 
   return (
     <div className={styles.page}>
-      {/* Clean Kaira Light Header Banner */}
       <section className={styles.banner}>
         <div className="container">
           <div className="accent-line" />
@@ -131,7 +155,6 @@ export default function ShopClient({ products, initialTab }: ShopClientProps) {
         </div>
       </section>
 
-      {/* Filter Pills + Search + Sort Bar */}
       <section className={styles.controlsSection}>
         <div className="container">
           <div className={styles.controlsBar}>
@@ -197,7 +220,6 @@ export default function ShopClient({ products, initialTab }: ShopClientProps) {
         </div>
       </section>
 
-      {/* Continuous Scroll Catalog Grid */}
       <section className={styles.catalogSection}>
         <div className="container">
           {filteredProducts.length === 0 ? (
@@ -210,7 +232,7 @@ export default function ShopClient({ products, initialTab }: ShopClientProps) {
               </h3>
               <p>
                 {activeTab === "saved"
-                  ? "Tap the heart icon on any piece while browsing to curate your personal Zinora wishlist."
+                  ? "Select the heart icon on any piece while browsing to curate your personal Zinora wishlist."
                   : "Try clearing your search term or switching to another Zinora collection."}
               </p>
               <button

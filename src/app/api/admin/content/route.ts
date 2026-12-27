@@ -7,6 +7,7 @@ import {
   saveStoreContent,
   StoreContent,
 } from "@/lib/content-store";
+import { sanitizeHref } from "@/lib/security";
 
 export async function GET() {
   const denied = await requireAdminApi();
@@ -20,14 +21,71 @@ export async function PUT(request: Request) {
   if (denied) return denied;
   try {
     const body = (await request.json()) as Partial<StoreContent>;
-    const current = await getStoreContent();
+    const current = await getStoreContent({ strict: true });
+
+    const heroSlides = Array.isArray(body.heroSlides)
+      ? body.heroSlides
+          .filter((s) => s && typeof s.id === "string" && typeof s.image === "string")
+          .map((s) => ({
+            ...s,
+            primaryCtaHref: sanitizeHref(s.primaryCtaHref, "/shop"),
+            secondaryCtaHref: sanitizeHref(s.secondaryCtaHref, "/#about"),
+          }))
+      : current.heroSlides;
+
+    const collections = Array.isArray(body.collections)
+      ? body.collections
+          .filter((c) => c && typeof c.id === "string" && typeof c.image === "string")
+          .map((c) => ({
+            ...c,
+            href: sanitizeHref(c.href, "/shop"),
+          }))
+      : current.collections;
+
+    const products = Array.isArray(body.products)
+      ? body.products
+          .filter(
+            (p) =>
+              p &&
+              typeof p.slug === "string" &&
+              p.slug.trim().length > 0 &&
+              typeof p.name === "string" &&
+              p.name.trim().length > 0 &&
+              typeof p.priceNGN === "number" &&
+              Number.isFinite(p.priceNGN) &&
+              p.priceNGN >= 0
+          )
+          .map((p) => ({
+            ...p,
+            slug: p.slug.trim(),
+            name: p.name.trim(),
+            colors: Array.isArray(p.colors) && p.colors.length > 0
+              ? p.colors
+              : [{ name: "Royal Purple", hex: "#6d28d9" }],
+            sizes: Array.isArray(p.sizes) && p.sizes.length > 0
+              ? p.sizes
+              : ["M"],
+            gallery: Array.isArray(p.gallery) && p.gallery.length > 0
+              ? p.gallery
+              : [p.image],
+          }))
+      : current.products;
+
+    const gallery = Array.isArray(body.gallery)
+      ? body.gallery.filter((g) => g && typeof g.src === "string")
+      : current.gallery;
+
+    const about =
+      body.about && typeof body.about === "object"
+        ? { ...current.about, ...body.about }
+        : current.about;
 
     const updated: StoreContent = {
-      heroSlides: body.heroSlides ?? current.heroSlides,
-      collections: body.collections ?? current.collections,
-      about: body.about ?? current.about,
-      products: body.products ?? current.products,
-      gallery: body.gallery ?? current.gallery,
+      heroSlides: heroSlides.length > 0 ? heroSlides : current.heroSlides,
+      collections: collections.length > 0 ? collections : current.collections,
+      about,
+      products,
+      gallery,
     };
 
     await saveStoreContent(updated);

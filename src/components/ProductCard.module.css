@@ -176,6 +176,8 @@
   }
 
   .card:hover .wishBtn,
+  .card:focus-within .wishBtn,
+  .wishBtn:focus-visible,
   .wishBtn.wishActive {
     opacity: 1;
     transform: translateY(0);
@@ -210,11 +212,20 @@
     transition: transform 0.35s var(--ease-kaira);
   }
 
-  .card:hover .price {
+  .addHoverBtn:disabled {
+    color: var(--muted);
+    text-decoration: none;
+    cursor: not-allowed;
+  }
+
+  .card:hover .price,
+  .card:focus-within .price {
     transform: translateY(-100%);
   }
 
-  .card:hover .addHoverBtn {
+  .card:hover .addHoverBtn,
+  .card:focus-within .addHoverBtn,
+  .addHoverBtn:focus-visible {
     transform: translateY(0);
   }
 
