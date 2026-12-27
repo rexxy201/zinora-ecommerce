@@ -23,7 +23,6 @@ export default function StorefrontShell({
     return (
       <div data-admin-shell="true">
         {children}
-        <PwaManager />
         <Toast />
       </div>
     );

@@ -75,6 +75,7 @@
 .collectionsSection {
   padding: 52px 0;
   background: var(--white);
+  scroll-margin-top: 84px;
 }
 
 .collectionsGrid {
@@ -196,6 +197,7 @@
 .aboutSection {
   padding: 56px 0;
   background: var(--white);
+  scroll-margin-top: 84px;
 }
 
 .aboutGrid {
@@ -266,6 +268,7 @@
 .contactSection {
   padding: 56px 0;
   background: var(--white);
+  scroll-margin-top: 84px;
 }
 
 .contactGrid {
@@ -329,7 +332,7 @@
 
 @media (min-width: 769px) {
   .storiesTrack {
-    justify-content: center;
+    justify-content: safe center;
     gap: 24px;
     margin: 0;
     padding: 4px 0;

@@ -64,7 +64,18 @@
   border-bottom: 1px solid var(--border);
 }
 
-.colHeader {
+.colHeadingDesktop {
+  display: none;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink);
+  padding-bottom: 18px;
+}
+
+.colHeaderMobile {
   width: 100%;
   min-height: 50px;
   padding: 14px 0;
@@ -130,7 +141,7 @@
 
 @media (min-width: 769px) {
   .footer {
-    padding: 72px 0 36px;
+    padding: 72px 0 80px;
   }
 
   .grid {
@@ -151,14 +162,11 @@
     border-bottom: none;
   }
 
-  .colHeader {
-    min-height: auto;
-    padding: 0 0 18px;
-    pointer-events: none;
-    cursor: default;
+  .colHeadingDesktop {
+    display: block;
   }
 
-  .chevron {
+  .colHeaderMobile {
     display: none;
   }
 

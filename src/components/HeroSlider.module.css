@@ -8,6 +8,11 @@
   overflow: hidden;
   user-select: none;
   touch-action: pan-y;
+  cursor: grab;
+}
+
+.dragging {
+  cursor: grabbing;
 }
 
 .slide {
@@ -21,7 +26,7 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 28px 20px 54px;
+  padding: 28px 20px 58px;
 }
 
 .slideActive {
@@ -32,13 +37,13 @@
 
 .bgImg {
   object-fit: cover;
-  object-position: center 22%;
+  object-position: center 16%;
   transform: scale(1);
   transition: transform 6.5s ease-out;
 }
 
 .slideActive .bgImg {
-  transform: scale(1.08);
+  transform: scale(1.04);
 }
 
 .scrim {
@@ -153,7 +158,7 @@
 
 .controls {
   position: absolute;
-  bottom: 16px;
+  bottom: 10px;
   left: 0;
   right: 0;
   z-index: 5;
@@ -165,17 +170,33 @@
 
 .progressTrack {
   position: relative;
-  height: 3px;
-  width: 28px;
-  background: rgba(255, 255, 255, 0.25);
+  height: 24px;
+  width: 34px;
+  background: transparent;
   border: none;
-  padding: 0;
-  overflow: hidden;
+  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
   transition: width 0.3s ease;
 }
 
 .progressActive {
-  width: 52px;
+  width: 56px;
+}
+
+.progressBar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+  transition: background 0.2s ease;
+}
+
+.progressTrack:hover .progressBar {
+  background: rgba(255, 255, 255, 0.5);
 }
 
 @keyframes heroProgressFill {
@@ -198,7 +219,7 @@
 
 .progressDone .progressFill {
   width: 100%;
-  background: rgba(196, 181, 253, 0.55);
+  background: rgba(196, 181, 253, 0.6);
 }
 
 .progressActive .progressFill {
@@ -211,20 +232,26 @@
 
 .playBtn {
   margin-left: 6px;
-  width: 24px;
-  height: 24px;
-  border: 1px solid rgba(245, 243, 255, 0.32);
-  background: rgba(17, 7, 32, 0.45);
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(245, 243, 255, 0.36);
+  background: rgba(17, 7, 32, 0.48);
   color: #f5f3ff;
   font-size: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.playBtn:hover {
+  background: var(--accent);
+  border-color: var(--accent-light);
 }
 
 @media (min-width: 769px) {
   .hero {
-    height: 620px;
+    height: clamp(560px, 76vh, 720px);
     max-height: none;
   }
 

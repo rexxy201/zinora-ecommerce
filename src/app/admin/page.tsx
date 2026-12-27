@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import {
   isAdminAuthenticated,
   isUsingDefaultPasscode,
+  isUsingDefaultSessionSecret,
 } from "@/lib/admin-auth";
 import { getMediaAssets, getStoreContent } from "@/lib/content-store";
 import { isEmailConfigured } from "@/lib/email";
@@ -36,6 +37,7 @@ export default async function AdminPage() {
     paystackMode: getPaystackMode(),
     email: isEmailConfigured(),
     customPasscode: !isUsingDefaultPasscode(),
+    customSessionSecret: !isUsingDefaultSessionSecret(),
   };
 
   return (

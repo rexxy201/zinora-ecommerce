@@ -157,7 +157,7 @@ export function InboxSection({
 
                     <div style={{ display: "flex", gap: "8px" }}>
                       <a
-                        href={`mailto:${inq.email}?subject=Re:%20${encodeURIComponent(inq.subject)}`}
+                        href={`mailto:${inq.email.replace(/[?&]/g, "")}?subject=${encodeURIComponent(`Re: ${inq.subject}`)}`}
                         onClick={() => onUpdateInquiryStatus(inq.id, "Replied")}
                         className={styles.secondaryBtn}
                       >
@@ -247,6 +247,7 @@ export interface AdminIntegrationsStatus {
   paystackMode: "live" | "test" | "unconfigured";
   email: boolean;
   customPasscode: boolean;
+  customSessionSecret: boolean;
 }
 
 interface SettingsSectionProps {
@@ -417,18 +418,25 @@ export function SettingsSection({
               background: "var(--surface)",
             }}
           >
-            <div className={styles.kpiLabel}>Admin Auth Secret</div>
+            <div className={styles.kpiLabel}>Admin Auth Hardening</div>
             <strong
               style={{
                 fontSize: "13px",
-                color: integrations.customPasscode
-                  ? "var(--success)"
-                  : "var(--accent)",
+                color:
+                  integrations.customPasscode &&
+                  integrations.customSessionSecret
+                    ? "var(--success)"
+                    : "var(--accent)",
               }}
             >
-              {integrations.customPasscode
-                ? "Custom Passcode Set"
-                : "Using Default (ZINORA2026)"}
+              {integrations.customPasscode && integrations.customSessionSecret
+                ? "Custom Passcode & Secret"
+                : !integrations.customPasscode &&
+                    !integrations.customSessionSecret
+                  ? "Default Passcode & Secret"
+                  : !integrations.customPasscode
+                    ? "Default Passcode"
+                    : "Derived Secret (Set ADMIN_SESSION_SECRET)"}
             </strong>
           </div>
         </div>
@@ -806,9 +814,10 @@ export function SettingsSection({
           }}
         >
           <p style={{ fontSize: "13px", color: "var(--muted)", maxWidth: "560px" }}>
-            Ready to launch for real customers? Clear the sample demo orders and
-            inquiries while keeping your products, hero slides, business settings,
-            and promo codes intact.
+            Ready to launch for real customers? Remove only the built-in sample
+            demo orders and inquiries. Real customer orders, inquiries,
+            products, hero slides, business settings, and subscribers stay
+            intact.
           </p>
           <button
             type="button"

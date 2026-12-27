@@ -16,7 +16,8 @@ export default function Footer() {
     setOpenSection((prev) => (prev === section ? null : section));
   };
 
-  const telHref = `tel:${business.phoneDisplay.replace(/[^+\d]/g, "")}`;
+  const phoneDigits = business.phoneDisplay.replace(/[^+\d]/g, "");
+  const telHref = phoneDigits.length >= 7 ? `tel:${phoneDigits}` : undefined;
 
   return (
     <footer className={styles.footer}>
@@ -80,11 +81,12 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Shop Column / Mobile Accordion */}
+          {/* Shop Column */}
           <div className={styles.col}>
+            <h3 className={styles.colHeadingDesktop}>Shop</h3>
             <button
               type="button"
-              className={styles.colHeader}
+              className={styles.colHeaderMobile}
               aria-expanded={openSection === "shop"}
               onClick={() => toggleSection("shop")}
             >
@@ -106,11 +108,12 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* House Column / Mobile Accordion */}
+          {/* House Column */}
           <div className={styles.col}>
+            <h3 className={styles.colHeadingDesktop}>House</h3>
             <button
               type="button"
-              className={styles.colHeader}
+              className={styles.colHeaderMobile}
               aria-expanded={openSection === "house"}
               onClick={() => toggleSection("house")}
             >
@@ -132,11 +135,12 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Contact Us Column / Mobile Accordion */}
+          {/* Contact Us Column */}
           <div className={styles.col}>
+            <h3 className={styles.colHeadingDesktop}>Contact Us</h3>
             <button
               type="button"
-              className={styles.colHeader}
+              className={styles.colHeaderMobile}
               aria-expanded={openSection === "contact"}
               onClick={() => toggleSection("contact")}
             >
@@ -156,14 +160,22 @@ export default function Footer() {
               <span className={styles.staticLine}>
                 {business.studioAddress}
               </span>
-              <a href={telHref}>{business.phoneDisplay}</a>
+              {telHref ? (
+                <a href={telHref}>{business.phoneDisplay}</a>
+              ) : (
+                <span className={styles.staticLine}>
+                  {business.phoneDisplay}
+                </span>
+              )}
               <span className={styles.staticLine}>{business.atelierHours}</span>
             </div>
           </div>
         </div>
 
         <div className={styles.bottom}>
-          <span>&copy; 2026 Zinora Fits. Crafted Heritage, Designed for Today.</span>
+          <span>
+            &copy; 2026 Zinora Fits. Crafted Heritage, Designed for Today.
+          </span>
           <span className={styles.shippingNote}>
             Worldwide Express &bull; Nigeria &bull; United Kingdom &bull; USA
           </span>

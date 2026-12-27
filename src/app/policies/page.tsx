@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getOpsData } from "@/lib/ops-store";
+import { getStoreSettings } from "@/lib/ops-store";
+import PoliciesPriceSpan from "./PoliciesPriceSpan";
 import styles from "./policies.module.css";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PoliciesPage() {
-  const { settings } = await getOpsData();
+  const settings = await getStoreSettings();
   const { business } = settings;
 
   return (
@@ -44,12 +45,9 @@ export default async function PoliciesPage() {
             <p>
               Orders within Lagos qualify for complimentary courier delivery on
               purchases above{" "}
-              <strong>
-                ₦{settings.freeShippingThresholdNGN.toLocaleString("en-NG")}
-              </strong>{" "}
+              <PoliciesPriceSpan amountNGN={settings.freeShippingThresholdNGN} />{" "}
               (otherwise a flat fee of{" "}
-              <strong>₦{settings.flatShippingNGN.toLocaleString("en-NG")}</strong>
-              ).
+              <PoliciesPriceSpan amountNGN={settings.flatShippingNGN} />).
             </p>
             <p>
               Ready-to-wear orders dispatch same or next business day. Bespoke
@@ -90,7 +88,14 @@ export default async function PoliciesPage() {
               </a>{" "}
               or {business.phoneDisplay} ({business.atelierHours}).
             </p>
-            <div style={{ paddingTop: "8px", display: "flex", gap: "12px", flexWrap: "wrap" }}>
+            <div
+              style={{
+                paddingTop: "8px",
+                display: "flex",
+                gap: "12px",
+                flexWrap: "wrap",
+              }}
+            >
               <Link href="/track" className="btn btn-primary">
                 Track An Existing Order
               </Link>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import {
   isAdminAuthenticated,
+  isDeployedProduction,
   isUsingDefaultPasscode,
 } from "@/lib/admin-auth";
 import LoginClient from "./LoginClient";
@@ -19,5 +20,9 @@ export default async function AdminLoginPage() {
     redirect("/admin");
   }
 
-  return <LoginClient showDefaultHint={isUsingDefaultPasscode()} />;
+  return (
+    <LoginClient
+      showDefaultHint={isUsingDefaultPasscode() && !isDeployedProduction()}
+    />
+  );
 }

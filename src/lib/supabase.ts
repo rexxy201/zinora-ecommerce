@@ -112,6 +112,29 @@ export async function sbPatch<T extends Record<string, unknown>>(
   }
 }
 
+export async function sbPatchReturning<T>(
+  table: string,
+  filterQuery: string,
+  patch: Record<string, unknown>
+): Promise<T[]> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) throw new Error("Supabase not configured");
+
+  const res = await fetch(`${cfg.url}/rest/v1/${table}?${filterQuery}`, {
+    method: "PATCH",
+    headers: authHeaders(cfg.serviceKey, {
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    }),
+    body: JSON.stringify(patch),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Supabase PATCH ${table} failed (${res.status})`);
+  }
+  return (await res.json()) as T[];
+}
+
 export async function sbDelete(
   table: string,
   filterQuery: string
@@ -127,6 +150,26 @@ export async function sbDelete(
   if (!res.ok) {
     throw new Error(`Supabase DELETE ${table} failed (${res.status})`);
   }
+}
+
+export async function sbDeleteReturning<T>(
+  table: string,
+  filterQuery: string
+): Promise<T[]> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) throw new Error("Supabase not configured");
+
+  const res = await fetch(`${cfg.url}/rest/v1/${table}?${filterQuery}`, {
+    method: "DELETE",
+    headers: authHeaders(cfg.serviceKey, {
+      Prefer: "return=representation",
+    }),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Supabase DELETE ${table} failed (${res.status})`);
+  }
+  return (await res.json()) as T[];
 }
 
 export async function sbUploadImage(
@@ -164,32 +207,46 @@ export async function sbListStorageImages(): Promise<
   const cfg = getSupabaseConfig();
   if (!cfg) return [];
 
+  const results: { url: string; name: string; source: "uploaded" }[] = [];
+  const pageSize = 200;
+  const maxPages = 5;
+
   try {
-    const res = await fetch(
-      `${cfg.url}/storage/v1/object/list/${cfg.bucket}`,
-      {
-        method: "POST",
-        headers: authHeaders(cfg.serviceKey, {
-          "Content-Type": "application/json",
-        }),
-        body: JSON.stringify({
-          prefix: "",
-          limit: 100,
-          sortBy: { column: "created_at", order: "desc" },
-        }),
-        cache: "no-store",
+    for (let page = 0; page < maxPages; page++) {
+      const res = await fetch(
+        `${cfg.url}/storage/v1/object/list/${cfg.bucket}`,
+        {
+          method: "POST",
+          headers: authHeaders(cfg.serviceKey, {
+            "Content-Type": "application/json",
+          }),
+          body: JSON.stringify({
+            prefix: "",
+            limit: pageSize,
+            offset: page * pageSize,
+            sortBy: { column: "created_at", order: "desc" },
+          }),
+          cache: "no-store",
+        }
+      );
+      if (!res.ok) break;
+      const items = (await res.json()) as Array<{ name?: string }>;
+      if (!Array.isArray(items) || items.length === 0) break;
+
+      for (const it of items) {
+        if (it.name && /\.(jpg|jpeg|png|webp|avif)$/i.test(it.name)) {
+          results.push({
+            url: `${cfg.url}/storage/v1/object/public/${cfg.bucket}/${encodeURIComponent(it.name)}`,
+            name: it.name,
+            source: "uploaded",
+          });
+        }
       }
-    );
-    if (!res.ok) return [];
-    const items = (await res.json()) as Array<{ name?: string }>;
-    return items
-      .filter((it) => it.name && /\.(jpg|jpeg|png|webp|avif)$/i.test(it.name))
-      .map((it) => ({
-        url: `${cfg.url}/storage/v1/object/public/${cfg.bucket}/${encodeURIComponent(it.name!)}`,
-        name: it.name!,
-        source: "uploaded" as const,
-      }));
+
+      if (items.length < pageSize) break;
+    }
+    return results;
   } catch {
-    return [];
+    return results;
   }
 }

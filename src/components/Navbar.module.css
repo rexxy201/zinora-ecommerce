@@ -24,12 +24,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
 .logo {
   font-family: var(--font-display), Georgia, serif;
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 400;
   letter-spacing: 0.22em;
   color: var(--ink);
@@ -37,6 +37,7 @@
   align-items: center;
   gap: 4px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .logoDot {
@@ -50,14 +51,19 @@
 .navList {
   display: none;
   align-items: center;
-  gap: 28px;
+  gap: 16px;
   list-style: none;
+}
+
+.navList a {
+  white-space: nowrap;
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .currencySelect {
@@ -71,12 +77,17 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   cursor: pointer;
+  white-space: nowrap;
   background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%),
     linear-gradient(135deg, var(--accent) 50%, transparent 50%);
   background-position: calc(100% - 12px) 50%, calc(100% - 7px) 50%;
   background-size: 5px 5px;
   background-repeat: no-repeat;
   transition: var(--transition);
+}
+
+.currencySelect:hover {
+  border-color: var(--accent);
 }
 
 .currencySelect option {
@@ -90,11 +101,13 @@
   border: none;
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink);
   align-items: center;
-  gap: 4px;
+  gap: 3px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: color 0.25s ease;
 }
 
@@ -109,14 +122,15 @@
 
 .iconBtn {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   background: none;
   border: none;
   color: var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   transition: color 0.25s ease;
 }
 
@@ -125,6 +139,10 @@
 }
 
 .wishBtn {
+  display: none;
+}
+
+.compactOnly {
   display: inline-flex;
 }
 
@@ -138,6 +156,199 @@
   background: var(--accent);
 }
 
+.bagBadge {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--white);
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Inline Search Bar */
+.searchDrawer {
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 12px 28px rgba(17, 17, 17, 0.08);
+}
+
+.searchDrawerInner {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  border-radius: 0;
+}
+
+.searchInput:focus {
+  border-color: var(--accent);
+  background: var(--white);
+}
+
+.searchInput:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.searchClose {
+  width: 42px;
+  height: 46px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.searchClose:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Slide-over navigation drawer (< 1024px) */
+.drawerBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 230;
+  background: rgba(17, 7, 32, 0.45);
+  backdrop-filter: blur(3px);
+}
+
+.menuDrawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(100vw, 340px);
+  z-index: 240;
+  background: var(--white);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px calc(24px + env(safe-area-inset-bottom, 0px));
+  box-shadow: -14px 0 36px rgba(17, 17, 17, 0.14);
+}
+
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.drawerBrand {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  color: var(--ink);
+}
+
+.drawerClose {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 20px;
+}
+
+.drawerClose:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.drawerNav {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 0;
+}
+
+.drawerNav a {
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  transition: color 0.2s ease;
+}
+
+.drawerNav a:hover {
+  color: var(--accent);
+}
+
+.drawerFooter {
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.drawerCurrency {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.currBtn {
+  padding: 8px 6px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.currBtnActive {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--white);
+}
+
+@media (min-width: 769px) {
+  .inner {
+    padding: 0 24px;
+  }
+
+  .searchDrawerInner {
+    padding: 14px 24px;
+  }
+
+  .wishBtn {
+    display: inline-flex;
+  }
+}
+
 @media (min-width: 1024px) {
   .header {
     height: 72px;
@@ -149,15 +360,25 @@
   }
 
   .inner {
-    padding: 0 32px;
+    padding: 0 28px;
+    gap: 16px;
+  }
+
+  .searchDrawerInner {
+    padding: 14px 32px;
   }
 
   .logo {
-    font-size: 26px;
+    font-size: 24px;
   }
 
   .navList {
     display: flex;
+    gap: 16px;
+  }
+
+  .actions {
+    gap: 12px;
   }
 
   .currencySelect {
@@ -169,7 +390,26 @@
     display: inline-flex;
   }
 
-  .wishBtn {
+  .wishBtn,
+  .compactOnly {
     display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .inner {
+    padding: 0 32px;
+  }
+
+  .logo {
+    font-size: 26px;
+  }
+
+  .navList {
+    gap: 24px;
+  }
+
+  .actions {
+    gap: 14px;
   }
 }

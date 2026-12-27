@@ -21,11 +21,16 @@ export default function MiniCart() {
 
   useEffect(() => {
     if (!isCartOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeCart();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [isCartOpen, closeCart]);
 
   if (!isCartOpen) return null;
@@ -147,6 +152,7 @@ export default function MiniCart() {
                         <button
                           type="button"
                           className={styles.qtyBtn}
+                          disabled={item.quantity >= 50}
                           onClick={() => updateQuantity(item.id, 1)}
                           aria-label={`Increase quantity of ${item.name}`}
                         >

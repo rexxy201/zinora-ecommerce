@@ -391,7 +391,7 @@ export function CollectionsStoryEditor({
               alt={about.title}
               fill
               sizes="320px"
-              style={{ objectFit: "cover" }}
+              style={{ objectFit: "cover", objectPosition: "center 20%" }}
             />
           </div>
           <div className={styles.uploadRow} style={{ marginTop: "12px" }}>
@@ -452,6 +452,7 @@ export function CollectionsStoryEditor({
 
 interface LookbookEditorProps {
   gallery: GalleryItem[];
+  products?: { slug: string; name: string }[];
   onUpdateItem: (
     id: string,
     patch: Partial<GalleryItem>,
@@ -465,6 +466,7 @@ interface LookbookEditorProps {
 
 export function LookbookEditor({
   gallery,
+  products = [],
   onUpdateItem,
   onAddLook,
   onRemoveLook,
@@ -512,7 +514,7 @@ export function LookbookEditor({
                 alt={item.title}
                 fill
                 sizes="380px"
-                style={{ objectFit: "cover" }}
+                style={{ objectFit: "cover", objectPosition: "center 20%" }}
               />
             </div>
 
@@ -566,6 +568,24 @@ export function LookbookEditor({
                   }
                 />
               </div>
+
+              {products.length > 0 && (
+                <div className={styles.field}>
+                  <label>Linked Product</label>
+                  <select
+                    value={item.slug || products[0]?.slug || ""}
+                    onChange={(e) =>
+                      onUpdateItem(item.id, { slug: e.target.value })
+                    }
+                  >
+                    {products.map((p) => (
+                      <option key={p.slug} value={p.slug}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {gallery.length > 1 && (
                 <button

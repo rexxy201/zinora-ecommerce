@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getOpsData } from "@/lib/ops-store";
+import { getStoreSettings } from "@/lib/ops-store";
 import TrackOrderClient from "./TrackOrderClient";
 
 export const dynamic = "force-dynamic";
@@ -13,15 +13,18 @@ export const metadata: Metadata = {
 export default async function TrackOrderPage({
   searchParams,
 }: PageProps<"/track">) {
-  const [params, ops] = await Promise.all([searchParams, getOpsData()]);
+  const [params, settings] = await Promise.all([
+    searchParams,
+    getStoreSettings(),
+  ]);
   const initialOrderId =
     typeof params.order === "string" ? params.order.trim() : "";
 
   return (
     <TrackOrderClient
       initialOrderId={initialOrderId}
-      whatsappNumber={ops.settings.business.whatsappNumber}
-      brandEmail={ops.settings.business.brandEmail}
+      whatsappNumber={settings.business.whatsappNumber}
+      brandEmail={settings.business.brandEmail}
     />
   );
 }

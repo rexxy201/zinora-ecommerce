@@ -101,7 +101,7 @@ export default function ProductDetailClient({
                       src={src}
                       alt={`${product.name} view ${i + 1}`}
                       fill
-                      priority={i === 0}
+                      fetchPriority={i === 0 ? "high" : undefined}
                       sizes="100vw"
                       style={{ objectFit: "cover", objectPosition: "center 20%" }}
                     />
@@ -133,7 +133,7 @@ export default function ProductDetailClient({
                   src={images[activeImage] || product.image}
                   alt={product.name}
                   fill
-                  priority
+                  fetchPriority="high"
                   sizes="48vw"
                   style={{ objectFit: "cover", objectPosition: "center 20%" }}
                 />
@@ -205,6 +205,7 @@ export default function ProductDetailClient({
                     type="button"
                     onClick={() => setSelectedColor(c.name)}
                     aria-label={c.name}
+                    title={c.name}
                     className={`${styles.swatchBtn} ${
                       selectedColor === c.name ? styles.swatchActive : ""
                     }`}
@@ -253,7 +254,20 @@ export default function ProductDetailClient({
                 <span className={styles.qtyVal}>{quantity}</span>
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => q + 1)}
+                  onClick={() => {
+                    const maxQty =
+                      typeof product.stockCount === "number" &&
+                      product.stockCount > 0
+                        ? Math.min(50, product.stockCount)
+                        : 50;
+                    setQuantity((q) => Math.min(maxQty, q + 1));
+                  }}
+                  disabled={
+                    typeof product.stockCount === "number" &&
+                    product.stockCount > 0
+                      ? quantity >= Math.min(50, product.stockCount)
+                      : quantity >= 50
+                  }
                   className={styles.qtyBtn}
                   aria-label="Increase quantity"
                 >
@@ -277,7 +291,7 @@ export default function ProductDetailClient({
 
               <button
                 type="button"
-                onClick={() => toggleWishlist(product.slug)}
+                onClick={() => toggleWishlist(product.slug, product.name)}
                 aria-label={
                   wishlisted ? "Remove from wishlist" : "Add to wishlist"
                 }

@@ -1,30 +1,47 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { CurrencyCode } from "@/lib/currency";
-import { getStoreContent, saveStoreContent } from "@/lib/content-store";
+import { decrementCatalogStock, getStoreContent } from "@/lib/content-store";
 import { sendOrderConfirmationEmails } from "@/lib/email";
 import {
   createOrder,
-  getOpsData,
+  deleteOrder,
+  getStoreSettings,
   OrderItem,
   validatePromoCode,
 } from "@/lib/ops-store";
 import {
+  computePaystackCharge,
   initializePaystackTransaction,
   isPaystackConfigured,
 } from "@/lib/paystack";
+import {
+  checkRateLimit,
+  getClientIp,
+  getTrustedSiteOrigin,
+  isValidEmail,
+} from "@/lib/security";
 
 interface IncomingOrderItem {
-  slug: string;
-  name?: string;
-  image?: string;
+  slug?: string;
   color?: string;
   size?: string;
   quantity?: number;
-  priceNGN?: number;
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const limit = checkRateLimit(`orders:${ip}`, 15, 15 * 60 * 1000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many checkout requests. Please wait a moment and retry." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSec) },
+      }
+    );
+  }
+
   try {
     const body = (await request.json()) as {
       customerName?: string;
@@ -39,12 +56,13 @@ export async function POST(request: Request) {
       items?: IncomingOrderItem[];
     };
 
-    const customerName = (body.customerName || "").trim();
-    const email = (body.email || "").trim();
-    const phone = (body.phone || "").trim();
-    const city = (body.city || "").trim();
-    const country = (body.country || "NG").trim().toUpperCase();
-    const address = (body.address || "").trim();
+    const customerName = (body.customerName || "").trim().slice(0, 120);
+    const email = (body.email || "").trim().toLowerCase();
+    const phone = (body.phone || "").trim().slice(0, 40);
+    const city = (body.city || "").trim().slice(0, 100);
+    const country = (body.country || "NG").trim().toUpperCase().slice(0, 10);
+    const address = (body.address || "").trim().slice(0, 300);
+    const notes = (body.notes || "").trim().slice(0, 1000);
 
     if (!customerName || !email || !phone || !city || !address) {
       return NextResponse.json(
@@ -56,6 +74,13 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!isValidEmail(email)) {
+      return NextResponse.json(
+        { error: "Please provide a valid email address." },
+        { status: 400 }
+      );
+    }
+
     if (!Array.isArray(body.items) || body.items.length === 0) {
       return NextResponse.json(
         { error: "Your shopping bag is empty." },
@@ -63,48 +88,76 @@ export async function POST(request: Request) {
       );
     }
 
-    const [content, opsData] = await Promise.all([
-      getStoreContent(),
-      getOpsData(),
+    if (body.items.length > 30) {
+      return NextResponse.json(
+        { error: "Too many distinct line items in a single order." },
+        { status: 400 }
+      );
+    }
+
+    const [content, settings] = await Promise.all([
+      getStoreContent({ strict: true }),
+      getStoreSettings({ strict: true }),
     ]);
 
     const normalizedItems: OrderItem[] = [];
+    const requestedQtyBySlug = new Map<string, number>();
+
     for (const rawItem of body.items) {
-      const qty = Math.max(1, Math.min(50, Math.round(rawItem.quantity || 1)));
-      const catalogProduct = content.products.find(
-        (p) => p.slug === rawItem.slug
+      const slug = typeof rawItem?.slug === "string" ? rawItem.slug.trim() : "";
+      const catalogProduct = content.products.find((p) => p.slug === slug);
+
+      if (!catalogProduct) {
+        return NextResponse.json(
+          { error: "One or more items in your bag are no longer available." },
+          { status: 400 }
+        );
+      }
+
+      const qty = Math.max(
+        1,
+        Math.min(50, Math.round(Number(rawItem.quantity) || 1))
       );
 
-      if (catalogProduct) {
-        if (
-          catalogProduct.inStock === false ||
-          catalogProduct.stockCount === 0
-        ) {
-          return NextResponse.json(
-            { error: `${catalogProduct.name} is currently sold out.` },
-            { status: 400 }
-          );
-        }
-        normalizedItems.push({
-          slug: catalogProduct.slug,
-          name: catalogProduct.name,
-          image: catalogProduct.image,
-          color: rawItem.color || catalogProduct.colors[0]?.name || "Default",
-          size: rawItem.size || catalogProduct.sizes[0] || "M",
-          quantity: qty,
-          priceNGN: catalogProduct.priceNGN,
-        });
-      } else {
-        normalizedItems.push({
-          slug: rawItem.slug || "custom-piece",
-          name: rawItem.name || "Zinora Creation",
-          image: rawItem.image || "/images/atelier-craft.jpg",
-          color: rawItem.color || "Signature",
-          size: rawItem.size || "M",
-          quantity: qty,
-          priceNGN: Math.max(1000, Number(rawItem.priceNGN) || 0),
-        });
+      if (
+        catalogProduct.inStock === false ||
+        catalogProduct.stockCount === 0
+      ) {
+        return NextResponse.json(
+          { error: `${catalogProduct.name} is currently sold out.` },
+          { status: 400 }
+        );
       }
+
+      const nextRequested = (requestedQtyBySlug.get(catalogProduct.slug) || 0) + qty;
+      if (
+        typeof catalogProduct.stockCount === "number" &&
+        nextRequested > catalogProduct.stockCount
+      ) {
+        return NextResponse.json(
+          {
+            error: `Only ${catalogProduct.stockCount} available for ${catalogProduct.name}.`,
+          },
+          { status: 400 }
+        );
+      }
+      requestedQtyBySlug.set(catalogProduct.slug, nextRequested);
+
+      normalizedItems.push({
+        slug: catalogProduct.slug,
+        name: catalogProduct.name,
+        image: catalogProduct.image,
+        color: (rawItem.color || catalogProduct.colors[0]?.name || "Default")
+          .toString()
+          .trim()
+          .slice(0, 60),
+        size: (rawItem.size || catalogProduct.sizes[0] || "M")
+          .toString()
+          .trim()
+          .slice(0, 30),
+        quantity: qty,
+        priceNGN: catalogProduct.priceNGN,
+      });
     }
 
     const subtotalNGN = normalizedItems.reduce(
@@ -120,10 +173,9 @@ export async function POST(request: Request) {
       : 0;
 
     const shippingNGN =
-      subtotalNGN === 0 ||
-      subtotalNGN >= opsData.settings.freeShippingThresholdNGN
+      subtotalNGN === 0 || subtotalNGN >= settings.freeShippingThresholdNGN
         ? 0
-        : opsData.settings.flatShippingNGN;
+        : settings.flatShippingNGN;
 
     const totalNGN = Math.max(0, subtotalNGN - discountNGN + shippingNGN);
     const currency: CurrencyCode =
@@ -131,7 +183,84 @@ export async function POST(request: Request) {
         ? body.currency
         : "NGN";
 
-    const usePaystack = isPaystackConfigured();
+    const usePaystack = isPaystackConfigured() && totalNGN > 0;
+
+    if (usePaystack) {
+      const { payCurrency, minorAmount } = computePaystackCharge(
+        totalNGN,
+        currency,
+        settings
+      );
+
+      const order = await createOrder({
+        customerName,
+        email,
+        phone,
+        city,
+        country,
+        address,
+        notes: notes || undefined,
+        currency,
+        items: normalizedItems,
+        subtotalNGN,
+        discountNGN,
+        promoCode: promoMatch?.code,
+        shippingNGN,
+        totalNGN,
+        paymentStatus: "Pending Payment",
+        paymentProvider: "Paystack",
+        paymentCurrency: payCurrency,
+        paymentAmountMinor: minorAmount,
+      });
+
+      const origin = getTrustedSiteOrigin(request);
+      const callbackUrl = `${origin}/cart?reference=${encodeURIComponent(order.id)}`;
+
+      try {
+        const tx = await initializePaystackTransaction({
+          email,
+          amountNGN: totalNGN,
+          reference: order.id,
+          currency,
+          rates: {
+            ngnPerUSD: settings.ngnPerUSD,
+            ngnPerGBP: settings.ngnPerGBP,
+          },
+          callbackUrl,
+          metadata: {
+            orderId: order.id,
+            customerName,
+            city,
+            country,
+          },
+        });
+
+        return NextResponse.json(
+          {
+            order: {
+              id: order.id,
+              customerName: order.customerName,
+              totalNGN: order.totalNGN,
+              currency: order.currency,
+              paymentStatus: order.paymentStatus,
+            },
+            payment: {
+              provider: "paystack",
+              authorizationUrl: tx.authorizationUrl,
+              reference: tx.reference,
+            },
+          },
+          { status: 201 }
+        );
+      } catch (payErr) {
+        console.error("Paystack initialization failed; rolling back order:", payErr);
+        await deleteOrder(order.id).catch(() => {});
+        return NextResponse.json(
+          { error: "Unable to start secure Paystack checkout. Please retry." },
+          { status: 502 }
+        );
+      }
+    }
 
     const order = await createOrder({
       customerName,
@@ -140,7 +269,7 @@ export async function POST(request: Request) {
       city,
       country,
       address,
-      notes: (body.notes || "").trim() || undefined,
+      notes: notes || undefined,
       currency,
       items: normalizedItems,
       subtotalNGN,
@@ -148,74 +277,33 @@ export async function POST(request: Request) {
       promoCode: promoMatch?.code,
       shippingNGN,
       totalNGN,
-      paymentStatus: usePaystack ? "Pending Payment" : "Unpaid",
-      paymentProvider: usePaystack ? "Paystack" : "Manual",
+      paymentStatus: totalNGN === 0 ? "Paid" : "Unpaid",
+      paymentProvider: "Manual",
     });
 
-    // Decrement stock counts on matching catalog products
-    let stockUpdated = false;
-    const updatedProducts = content.products.map((prod) => {
-      const orderedQty = normalizedItems
-        .filter((i) => i.slug === prod.slug)
-        .reduce((s, i) => s + i.quantity, 0);
-      if (orderedQty > 0 && typeof prod.stockCount === "number") {
-        stockUpdated = true;
-        const nextStock = Math.max(0, prod.stockCount - orderedQty);
-        return {
-          ...prod,
-          stockCount: nextStock,
-          inStock: nextStock > 0,
-        };
-      }
-      return prod;
-    });
-
+    const stockUpdated = await decrementCatalogStock(normalizedItems);
     if (stockUpdated) {
-      await saveStoreContent({ ...content, products: updatedProducts });
       revalidatePath("/", "layout");
     }
 
-    if (usePaystack) {
-      const origin =
-        request.headers.get("origin") ||
-        (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(
-          /\/+$/,
-          ""
-        );
-      const callbackUrl = `${origin}/cart?reference=${encodeURIComponent(order.id)}`;
-      const tx = await initializePaystackTransaction({
-        email,
-        amountNGN: totalNGN,
-        reference: order.id,
-        currency,
-        rates: {
-          ngnPerUSD: opsData.settings.ngnPerUSD,
-          ngnPerGBP: opsData.settings.ngnPerGBP,
-        },
-        callbackUrl,
-        metadata: {
-          orderId: order.id,
-          customerName,
-          city,
-          country,
-        },
-      });
+    after(async () => {
+      await sendOrderConfirmationEmails(order, settings.business, settings);
+    });
 
-      return NextResponse.json(
-        {
-          order,
-          payment: {
-            provider: "paystack",
-            authorizationUrl: tx.authorizationUrl,
-            reference: tx.reference,
-          },
+    return NextResponse.json(
+      {
+        order: {
+          id: order.id,
+          customerName: order.customerName,
+          email: order.email,
+          totalNGN: order.totalNGN,
+          currency: order.currency,
+          paymentStatus: order.paymentStatus,
         },
-        { status: 201 }
-      );
-    }
-
-    void sendOrderConfirmationEmails(order, opsData.settings.business);
-    return NextResponse.json({ order, payment: null }, { status: 201 });
+        payment: null,
+      },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("Failed to create order:", err);
     return NextResponse.json(

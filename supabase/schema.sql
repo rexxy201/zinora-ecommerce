@@ -27,8 +27,14 @@ create table if not exists public.zinora_orders (
   status text not null default 'Pending',
   payment_status text not null default 'Unpaid',
   payment_provider text,
-  payment_reference text
+  payment_reference text,
+  payment_currency text,
+  payment_amount_minor integer
 );
+
+-- Idempotent migration for existing databases
+alter table public.zinora_orders add column if not exists payment_currency text;
+alter table public.zinora_orders add column if not exists payment_amount_minor integer;
 
 create index if not exists idx_zinora_orders_created_at
   on public.zinora_orders (created_at desc);
@@ -56,12 +62,21 @@ create table if not exists public.zinora_subscribers (
   source text not null default 'Private List Banner'
 );
 
+-- Enable Row Level Security on all public tables.
+-- Server routes use SUPABASE_SERVICE_ROLE_KEY which bypasses RLS,
+-- blocking direct public PostgREST access via the anon key.
+alter table public.zinora_store_state enable row level security;
+alter table public.zinora_orders enable row level security;
+alter table public.zinora_inquiries enable row level security;
+alter table public.zinora_subscribers enable row level security;
+
 -- Storage Bucket for Admin Uploaded Creations & Lookbook Photos
 insert into storage.buckets (id, name, public)
 values ('zinora-media', 'zinora-media', true)
 on conflict (id) do nothing;
 
--- Public read access for storefront media assets
+-- Public read access for storefront media assets (idempotent)
+drop policy if exists "Public read zinora-media" on storage.objects;
 create policy "Public read zinora-media"
   on storage.objects for select
   using (bucket_id = 'zinora-media');

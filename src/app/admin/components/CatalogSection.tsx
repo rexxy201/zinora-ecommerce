@@ -85,10 +85,11 @@ export default function CatalogSection({
     const title = newForm.name.trim();
     if (!title) return;
 
-    const baseSlug = title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
+    const baseSlug =
+      title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || `piece-${Date.now().toString(36)}`;
     const uniqueSlug = products.some((p) => p.slug === baseSlug)
       ? `${baseSlug}-${Date.now().toString().slice(-4)}`
       : baseSlug;
@@ -99,10 +100,17 @@ export default function CatalogSection({
       .filter(Boolean);
 
     const parsedStock = Math.max(0, Number(newForm.stockCount) || 0);
+    const catPrefix = `ZNR-${newForm.category[0].toUpperCase()}-`;
+    let seq = products.length + 1;
+    let uniqueSku = `${catPrefix}${String(seq).padStart(3, "0")}`;
+    while (products.some((p) => p.sku === uniqueSku)) {
+      seq += 1;
+      uniqueSku = `${catPrefix}${String(seq).padStart(3, "0")}`;
+    }
 
     const created: Product = {
       slug: uniqueSlug,
-      sku: `ZNR-${newForm.category[0].toUpperCase()}-${String(products.length + 1).padStart(3, "0")}`,
+      sku: uniqueSku,
       name: title,
       category: newForm.category,
       subtitle: newForm.subtitle.trim() || "Handcrafted in Lagos Atelier",
@@ -359,7 +367,7 @@ export default function CatalogSection({
                   alt={product.name}
                   fill
                   sizes="380px"
-                  style={{ objectFit: "cover" }}
+                  style={{ objectFit: "cover", objectPosition: "center 20%" }}
                 />
                 <button
                   type="button"
@@ -586,7 +594,15 @@ export default function CatalogSection({
                       onClick={() =>
                         onUpdateProduct(
                           product.slug,
-                          { inStock: isOut },
+                          isOut
+                            ? {
+                                inStock: true,
+                                stockCount:
+                                  product.stockCount === 0
+                                    ? 10
+                                    : product.stockCount,
+                              }
+                            : { inStock: false, stockCount: 0 },
                           true
                         )
                       }
@@ -624,7 +640,7 @@ export default function CatalogSection({
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                     {product.colors.map((c, idx) => (
                       <div
-                        key={`${c.name}-${idx}`}
+                        key={idx}
                         style={{
                           display: "flex",
                           alignItems: "center",

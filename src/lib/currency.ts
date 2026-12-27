@@ -63,14 +63,14 @@ export interface BusinessProfile {
 
 export const DEFAULT_BUSINESS_PROFILE: BusinessProfile = {
   brandEmail: "hello@zinorafits.com",
-  phoneDisplay: "+234 800 ZINORA",
+  phoneDisplay: "+234 800 946 672",
   whatsappNumber: "234800946672",
   studioAddress: "Victoria Island, Lagos, Nigeria",
   atelierHours: "Mon – Sat: 9AM – 6PM WAT",
-  instagramUrl: "https://instagram.com",
-  tiktokUrl: "https://tiktok.com",
-  xUrl: "https://x.com",
-  facebookUrl: "https://facebook.com",
+  instagramUrl: "https://instagram.com/zinorafits",
+  tiktokUrl: "https://tiktok.com/@zinorafits",
+  xUrl: "https://x.com/zinorafits",
+  facebookUrl: "https://facebook.com/zinorafits",
 };
 
 export const FREE_SHIPPING_THRESHOLD_NGN = 100000;

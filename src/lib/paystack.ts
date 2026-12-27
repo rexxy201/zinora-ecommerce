@@ -16,6 +16,31 @@ export function getPaystackMode(): "live" | "test" | "unconfigured" {
   return "test";
 }
 
+export function getPaystackCurrencyMode(): "ngn" | "multi" {
+  const mode = (process.env.PAYSTACK_CURRENCY_MODE || "ngn").trim().toLowerCase();
+  return mode === "multi" ? "multi" : "ngn";
+}
+
+export function computePaystackCharge(
+  amountNGN: number,
+  currency: CurrencyCode,
+  rates: ExchangeRates
+): { payCurrency: string; minorAmount: number } {
+  const mode = getPaystackCurrencyMode();
+  let payCurrency = "NGN";
+  let minorAmount = Math.round(amountNGN * 100);
+
+  if (mode === "multi" && currency === "USD" && rates.ngnPerUSD > 0) {
+    payCurrency = "USD";
+    minorAmount = Math.round((amountNGN / rates.ngnPerUSD) * 100);
+  } else if (mode === "multi" && currency === "GBP" && rates.ngnPerGBP > 0) {
+    payCurrency = "GBP";
+    minorAmount = Math.round((amountNGN / rates.ngnPerGBP) * 100);
+  }
+
+  return { payCurrency, minorAmount };
+}
+
 export async function initializePaystackTransaction(params: {
   email: string;
   amountNGN: number;
@@ -24,22 +49,25 @@ export async function initializePaystackTransaction(params: {
   rates: ExchangeRates;
   callbackUrl: string;
   metadata?: Record<string, unknown>;
-}): Promise<{ authorizationUrl: string; reference: string }> {
+}): Promise<{
+  authorizationUrl: string;
+  reference: string;
+  payCurrency: string;
+  minorAmount: number;
+}> {
   const secret = getPaystackSecret();
   if (!secret) {
     throw new Error("Paystack is not configured.");
   }
 
-  const mode = (process.env.PAYSTACK_CURRENCY_MODE || "ngn").trim().toLowerCase();
-  let payCurrency = "NGN";
-  let minorAmount = Math.round(params.amountNGN * 100);
+  const { payCurrency, minorAmount } = computePaystackCharge(
+    params.amountNGN,
+    params.currency,
+    params.rates
+  );
 
-  if (mode === "multi" && params.currency === "USD") {
-    payCurrency = "USD";
-    minorAmount = Math.round((params.amountNGN / params.rates.ngnPerUSD) * 100);
-  } else if (mode === "multi" && params.currency === "GBP") {
-    payCurrency = "GBP";
-    minorAmount = Math.round((params.amountNGN / params.rates.ngnPerGBP) * 100);
+  if (minorAmount <= 0) {
+    throw new Error("Cannot initialize Paystack charge for zero total.");
   }
 
   const res = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -50,7 +78,7 @@ export async function initializePaystackTransaction(params: {
     },
     body: JSON.stringify({
       email: params.email,
-      amount: Math.max(100, minorAmount),
+      amount: minorAmount,
       reference: params.reference,
       currency: payCurrency,
       callback_url: params.callbackUrl,
@@ -74,6 +102,8 @@ export async function initializePaystackTransaction(params: {
   return {
     authorizationUrl: data.data.authorization_url,
     reference: data.data.reference || params.reference,
+    payCurrency,
+    minorAmount,
   };
 }
 
@@ -125,8 +155,8 @@ export async function verifyPaystackTransaction(reference: string): Promise<{
     verified: txStatus === "success",
     status: txStatus,
     reference: payload.data.reference || reference,
-    amount: payload.data.amount || 0,
-    currency: payload.data.currency || "NGN",
+    amount: Number(payload.data.amount) || 0,
+    currency: (payload.data.currency || "NGN").toUpperCase(),
   };
 }
 
