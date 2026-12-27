@@ -147,5 +147,13 @@ export function getTrustedSiteOrigin(request: Request): string {
       return new URL(validated).origin;
     }
   }
+  const vercelUrl = (process.env.VERCEL_URL || "").trim();
+  if (vercelUrl) {
+    const normalized = `https://${vercelUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+    const validated = sanitizeHttpUrl(normalized);
+    if (validated) {
+      return new URL(validated).origin;
+    }
+  }
   return new URL(request.url).origin;
 }

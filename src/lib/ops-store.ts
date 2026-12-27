@@ -593,6 +593,11 @@ export async function getOpsData(): Promise<AdminOpsData> {
 }
 
 export async function saveOpsData(data: AdminOpsData): Promise<void> {
+  if (process.env.VERCEL === "1") {
+    throw new Error(
+      "Persistent writes on Vercel require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment Variables."
+    );
+  }
   await fs.mkdir(DATA_DIR, { recursive: true });
   const tmpFile = `${OPS_FILE}.${process.pid}.${Date.now()}.tmp`;
   await fs.writeFile(tmpFile, JSON.stringify(data, null, 2), "utf-8");

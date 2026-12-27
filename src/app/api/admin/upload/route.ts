@@ -5,7 +5,7 @@ import { requireAdminApi } from "@/lib/admin-auth";
 import { detectImageMime } from "@/lib/security";
 import { isSupabaseConfigured, sbUploadImage } from "@/lib/supabase";
 
-const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_BYTES = 4 * 1024 * 1024; // 4 MB (fits within Vercel serverless body limits)
 
 export async function POST(request: Request) {
   const denied = await requireAdminApi();
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
 
     if (file.size === 0 || file.size > MAX_BYTES) {
       return NextResponse.json(
-        { error: "Image must be between 1 byte and 10 MB." },
+        { error: "Image is too large. Maximum file size is 4 MB." },
         { status: 400 }
       );
     }
@@ -57,6 +57,16 @@ export async function POST(request: Request) {
         fileName,
         storage: "supabase",
       });
+    }
+
+    if (process.env.VERCEL === "1") {
+      return NextResponse.json(
+        {
+          error:
+            "Vercel requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Project Settings -> Environment Variables for image uploads.",
+        },
+        { status: 503 }
+      );
     }
 
     const uploadsDir = path.join(process.cwd(), "public", "uploads");

@@ -220,6 +220,11 @@ export async function saveStoreContent(content: StoreContent): Promise<void> {
     });
     return;
   }
+  if (process.env.VERCEL === "1") {
+    throw new Error(
+      "Persistent writes on Vercel require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment Variables."
+    );
+  }
   await fs.mkdir(DATA_DIR, { recursive: true });
   const tmpFile = `${DATA_FILE}.${process.pid}.${Date.now()}.tmp`;
   await fs.writeFile(tmpFile, JSON.stringify(content, null, 2), "utf-8");
