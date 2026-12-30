@@ -26,7 +26,7 @@ export default function Footer() {
         <div className={styles.grid}>
           {/* Brand Column */}
           <div className={styles.brandCol}>
-            <Link href="/" className={styles.logo} aria-label="ZinoraFits Home">
+            <Link href="/" className={styles.logo} aria-label="ZINORA FITS Home">
               <BrandLogo surface="auto" size="footer" />
             </Link>
             <p className={styles.brandTagline}>

@@ -569,14 +569,14 @@ export default function AdminClient({
             <div className={styles.brandIcon}>
               <Image
                 src={ops.settings.business.faviconUrl || "/icons/icon-192.png"}
-                alt="ZinoraFits"
+                alt="ZINORA FITS"
                 width={38}
                 height={38}
                 style={{ objectFit: "cover" }}
               />
             </div>
             <div>
-              <div className={styles.brandTitle}>ZinoraFits</div>
+              <div className={styles.brandTitle}>ZINORA FITS</div>
               <div className={styles.brandSub}>Admin Studio</div>
             </div>
           </div>
@@ -734,7 +734,7 @@ export default function AdminClient({
             <div className={styles.mobileBrandThumb}>
               <Image
                 src={ops.settings.business.faviconUrl || "/icons/icon-192.png"}
-                alt="ZinoraFits"
+                alt="ZINORA FITS"
                 width={34}
                 height={34}
                 style={{ objectFit: "cover" }}

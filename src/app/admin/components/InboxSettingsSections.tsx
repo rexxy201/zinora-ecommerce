@@ -537,12 +537,12 @@ export function SettingsSection({
                 <span
                   style={{
                     fontFamily: "var(--font-display), Georgia, serif",
-                    fontSize: "20px",
-                    letterSpacing: "0.06em",
+                    fontSize: "17px",
+                    letterSpacing: "0.14em",
                     color: "#111111",
                   }}
                 >
-                  ZinoraFits
+                  ZINORA FITS
                 </span>
               )}
             </div>
@@ -661,12 +661,12 @@ export function SettingsSection({
                 <span
                   style={{
                     fontFamily: "var(--font-display), Georgia, serif",
-                    fontSize: "20px",
-                    letterSpacing: "0.06em",
+                    fontSize: "17px",
+                    letterSpacing: "0.14em",
                     color: "#f6f4fb",
                   }}
                 >
-                  ZinoraFits
+                  ZINORA FITS
                 </span>
               )}
             </div>
@@ -793,7 +793,7 @@ export function SettingsSection({
                   style={{ width: "18px", height: "18px", objectFit: "contain", flexShrink: 0 }}
                 />
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  ZinoraFits — Luxury Fashion
+                  Zinora Fits — Luxury Fashion
                 </span>
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -25,22 +25,22 @@
   gap: 3px;
   font-family: var(--font-display), Georgia, serif;
   font-weight: 400;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.14em;
   line-height: 1;
   color: inherit;
   white-space: nowrap;
 }
 
 .wordmark_nav {
-  font-size: 20px;
+  font-size: 16px;
 }
 
 .wordmark_drawer {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .wordmark_footer {
-  font-size: 21px;
+  font-size: 19px;
 }
 
 .dot {
@@ -60,7 +60,7 @@
   }
 
   .wordmark_nav {
-    font-size: 23px;
+    font-size: 20px;
   }
 }
 
@@ -71,6 +71,6 @@
   }
 
   .wordmark_nav {
-    font-size: 25px;
+    font-size: 22px;
   }
 }

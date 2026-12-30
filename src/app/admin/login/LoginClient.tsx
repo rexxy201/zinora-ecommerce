@@ -59,7 +59,7 @@ export default function LoginClient({
           <div className={styles.iconWrap}>
             <Image
               src={iconSrc}
-              alt="ZinoraFits"
+              alt="ZINORA FITS"
               width={48}
               height={48}
               style={{ objectFit: "contain" }}
@@ -67,7 +67,7 @@ export default function LoginClient({
           </div>
           <div>
             <span className={styles.eyebrow}>Protected Studio</span>
-            <h1>ZinoraFits Admin Login</h1>
+            <h1>ZINORA FITS Admin</h1>
           </div>
         </div>
 

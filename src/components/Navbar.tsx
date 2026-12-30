@@ -144,7 +144,7 @@ export default function Navbar() {
         className={`${styles.header} ${scrolled ? styles.headerScrolled : ""}`}
       >
         <div className={styles.inner}>
-          <Link href="/" className={styles.logo} aria-label="ZinoraFits Home">
+          <Link href="/" className={styles.logo} aria-label="ZINORA FITS Home">
             <BrandLogo surface="auto" size="nav" />
           </Link>
 

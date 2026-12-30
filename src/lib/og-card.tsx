@@ -76,7 +76,7 @@ export async function renderZinoraOgImage(): Promise<ImageResponse> {
                 display: "flex",
               }}
             >
-              ZinoraFits
+              ZINORA FITS
             </div>
             <div
               style={{

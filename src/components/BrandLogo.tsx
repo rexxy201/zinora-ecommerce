@@ -26,7 +26,7 @@ export default function BrandLogo({
     return (
       <img
         src={logoSrc}
-        alt="ZinoraFits"
+        alt="ZINORA FITS"
         className={`${styles.logoImg} ${styles[size]}`}
       />
     );
@@ -34,7 +34,7 @@ export default function BrandLogo({
 
   return (
     <span className={`${styles.wordmark} ${styles[`wordmark_${size}`]}`}>
-      <span>ZinoraFits</span>
+      <span>ZINORA FITS</span>
       <span className={styles.dot} aria-hidden="true" />
     </span>
   );
