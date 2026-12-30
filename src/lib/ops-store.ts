@@ -1,3 +1,4 @@
+import { cache } from "react";
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
@@ -1054,3 +1055,5 @@ export async function clearDemoOpsData(): Promise<AdminOpsData> {
   await saveOpsData(cleaned);
   return cleaned;
 }
+
+export const getCachedStoreSettings = cache(() => getStoreSettings());

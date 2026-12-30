@@ -3,17 +3,20 @@ import { Marcellus, Jost } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/context/StoreContext";
 import StorefrontShell from "@/components/StorefrontShell";
+import { getSiteUrl } from "@/lib/seo";
 
 const marcellus = Marcellus({
   variable: "--font-display",
   subsets: ["latin"],
   weight: "400",
+  display: "swap",
 });
 
 const jost = Jost({
   variable: "--font-sans",
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
+  display: "swap",
 });
 
 export const viewport: Viewport = {
@@ -23,33 +26,77 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const siteUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://zinorafits.com"
-).replace(/\/+$/, "");
+const siteUrl = getSiteUrl();
+const googleVerification = (
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || ""
+).trim();
+
+const defaultTitle =
+  "Zinora Fits — Luxury African Fashion & Nigerian Tailoring | Lagos";
+const defaultDescription =
+  "Shop handcrafted African fashion for men, women, and children from Zinora Fits, Lagos. Bespoke Nigerian senator kaftans, silk boubous, adire two-pieces & celebration wear with worldwide DHL Express delivery.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Zinora Fits — Affordable Luxury African Fashion",
+    default: defaultTitle,
     template: "%s | Zinora Fits",
   },
-  description:
-    "Elevated African fashion for men, women, and children. Handcrafted in Lagos, Nigeria — where heritage meets modern elegance.",
+  description: defaultDescription,
+  applicationName: "Zinora Fits",
+  authors: [{ name: "Zinora Fits Atelier", url: siteUrl }],
+  creator: "Zinora Fits",
+  publisher: "Zinora Fits",
+  category: "Fashion & Apparel",
+  keywords: [
+    "Zinora Fits",
+    "ZinoraFits",
+    "African fashion Lagos",
+    "Nigerian luxury fashion",
+    "bespoke senator kaftan Lagos",
+    "silk boubou Nigeria",
+    "adire tailored suit",
+    "Nigerian tailoring Victoria Island",
+    "African couture UK USA delivery",
+    "aso-ebi bespoke Lagos",
+    "children African celebration wear",
+    "short agbada set Nigeria",
+  ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  ...(googleVerification
+    ? {
+        verification: {
+          google: googleVerification,
+        },
+      }
+    : {}),
   manifest: "/manifest.webmanifest",
   openGraph: {
     type: "website",
+    url: siteUrl,
     siteName: "Zinora Fits",
-    title: "Zinora Fits — Affordable Luxury African Fashion",
-    description:
-      "Contemporary Nigerian tailoring, silk boubous, senator kaftans, and children's heritage wear handcrafted in Lagos.",
-    images: [{ url: "/images/women-boubou.jpg", alt: "Zinora Fits Editorial" }],
+    locale: "en_NG",
+    alternateLocale: ["en_GB", "en_US"],
+    title: defaultTitle,
+    description: defaultDescription,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Zinora Fits — Lagos Bespoke Tailoring",
-    description:
-      "Elevated African fashion for men, women, and children handcrafted in Lagos, Nigeria.",
-    images: ["/images/women-boubou.jpg"],
+    title: defaultTitle,
+    description: defaultDescription,
   },
   appleWebApp: {
     capable: true,

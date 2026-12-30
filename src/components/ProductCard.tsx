@@ -60,7 +60,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <div className={styles.imageFrame}>
             <Image
               src={product.image}
-              alt={product.name}
+              alt={`${product.name} — ${product.subtitle}`}
               fill
               sizes="(max-width: 768px) 50vw, 25vw"
               className={styles.image}

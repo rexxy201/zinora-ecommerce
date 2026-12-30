@@ -1,3 +1,4 @@
+import { cache } from "react";
 import fs from "fs/promises";
 import path from "path";
 import {
@@ -210,6 +211,8 @@ export async function getStoreContent(opts?: {
     return defaults;
   }
 }
+
+export const getCachedStoreContent = cache(() => getStoreContent());
 
 export async function saveStoreContent(content: StoreContent): Promise<void> {
   if (isSupabaseConfigured()) {

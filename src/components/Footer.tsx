@@ -131,7 +131,7 @@ export default function Footer() {
               <Link href="/policies">Shipping &amp; Policies</Link>
               <Link href="/#about">Our Story</Link>
               <Link href="/#gallery">The Gallery</Link>
-              <Link href="/admin">Admin Studio</Link>
+              <Link href="/admin" rel="nofollow">Admin Studio</Link>
             </div>
           </div>
 

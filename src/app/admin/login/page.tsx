@@ -13,6 +13,10 @@ export const metadata: Metadata = {
   title: "Admin Login",
   description:
     "Sign in with your atelier passcode to manage Zinora Fits.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default async function AdminLoginPage() {

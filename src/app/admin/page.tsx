@@ -18,6 +18,10 @@ export const metadata: Metadata = {
   title: "Admin Studio Dashboard",
   description:
     "Manage Zinora Fits orders, KPIs, hero slider, creations inventory, client inbox, and store settings.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default async function AdminPage() {
