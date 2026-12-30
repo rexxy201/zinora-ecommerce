@@ -1,3 +1,4 @@
+import { cache } from "react";
 import fs from "fs/promises";
 import path from "path";
 import {
@@ -211,6 +212,8 @@ export async function getStoreContent(opts?: {
   }
 }
 
+export const getCachedStoreContent = cache(() => getStoreContent());
+
 export async function saveStoreContent(content: StoreContent): Promise<void> {
   if (isSupabaseConfigured()) {
     await sbUpsert("zinora_store_state", {
@@ -272,7 +275,7 @@ export interface MediaAsset {
   source: "uploaded" | "default";
 }
 
-const IMAGE_EXT = /\.(jpg|jpeg|png|webp|avif)$/i;
+const IMAGE_EXT = /\.(jpg|jpeg|png|webp|avif|ico)$/i;
 
 export async function getMediaAssets(): Promise<MediaAsset[]> {
   const assets: MediaAsset[] = [];

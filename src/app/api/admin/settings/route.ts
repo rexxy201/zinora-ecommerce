@@ -12,7 +12,11 @@ import {
   updateStoreSettings,
 } from "@/lib/ops-store";
 import { getPaystackMode } from "@/lib/paystack";
-import { isValidEmail, sanitizeHttpUrl } from "@/lib/security";
+import {
+  isValidEmail,
+  sanitizeAssetUrl,
+  sanitizeHttpUrl,
+} from "@/lib/security";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
 export async function GET() {
@@ -88,12 +92,16 @@ export async function PUT(request: Request) {
               tiktokUrl: sanitizeHttpUrl(body.business.tiktokUrl || ""),
               xUrl: sanitizeHttpUrl(body.business.xUrl || ""),
               facebookUrl: sanitizeHttpUrl(body.business.facebookUrl || ""),
+              lightLogoUrl: sanitizeAssetUrl(body.business.lightLogoUrl || ""),
+              darkLogoUrl: sanitizeAssetUrl(body.business.darkLogoUrl || ""),
+              faviconUrl: sanitizeAssetUrl(body.business.faviconUrl || ""),
             },
           }
         : {}),
     });
 
     revalidatePath("/", "layout");
+    revalidatePath("/site-icon");
     return NextResponse.json({ settings: updated });
   } catch {
     return NextResponse.json(

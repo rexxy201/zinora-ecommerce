@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Unsupported or invalid image file. Please upload a real JPG, PNG, WebP, or AVIF image.",
+            "Unsupported or invalid image file. Please upload a real JPG, PNG, WebP, AVIF, or ICO image.",
         },
         { status: 400 }
       );

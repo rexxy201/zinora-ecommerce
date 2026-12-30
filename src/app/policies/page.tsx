@@ -1,23 +1,57 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getStoreSettings } from "@/lib/ops-store";
+import { getCachedStoreSettings } from "@/lib/ops-store";
+import {
+  buildBreadcrumbJsonLd,
+  buildPoliciesFaqJsonLd,
+  safeJsonLd,
+} from "@/lib/seo";
 import PoliciesPriceSpan from "./PoliciesPriceSpan";
 import styles from "./policies.module.css";
 
 export const dynamic = "force-dynamic";
 
+const policiesTitle = "Shipping, Returns & House Policies";
+const policiesDescription =
+  "Delivery timelines across Lagos, UK & USA via DHL Express, 14-day complimentary alterations guarantee, privacy notice, and client terms for Zinora Fits.";
+
 export const metadata: Metadata = {
-  title: "Shipping, Returns & House Policies",
-  description:
-    "Delivery timelines, alterations guarantee, privacy notice, and client terms for Zinora Fits.",
+  title: policiesTitle,
+  description: policiesDescription,
+  alternates: {
+    canonical: "/policies",
+  },
+  openGraph: {
+    url: "/policies",
+    title: `${policiesTitle} | Zinora Fits`,
+    description: policiesDescription,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${policiesTitle} | Zinora Fits`,
+    description: policiesDescription,
+  },
 };
 
 export default async function PoliciesPage() {
-  const settings = await getStoreSettings();
+  const settings = await getCachedStoreSettings();
   const { business } = settings;
+  const faqJsonLd = buildPoliciesFaqJsonLd(settings);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Shipping & Policies", path: "/policies" },
+  ]);
 
   return (
     <div className={styles.page}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
+      />
       <div className={styles.banner}>
         <div className="container">
           <div className="accent-line" />

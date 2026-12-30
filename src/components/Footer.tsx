@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/context/StoreContext";
+import BrandLogo from "./BrandLogo";
 import styles from "./Footer.module.css";
 
 type AccordionSection = "shop" | "house" | "contact";
@@ -25,8 +26,8 @@ export default function Footer() {
         <div className={styles.grid}>
           {/* Brand Column */}
           <div className={styles.brandCol}>
-            <Link href="/" className={styles.logo}>
-              ZINORA FITS
+            <Link href="/" className={styles.logo} aria-label="ZinoraFits Home">
+              <BrandLogo surface="auto" size="footer" />
             </Link>
             <p className={styles.brandTagline}>
               Crafted Heritage, Designed for Today. Contemporary African
@@ -131,7 +132,7 @@ export default function Footer() {
               <Link href="/policies">Shipping &amp; Policies</Link>
               <Link href="/#about">Our Story</Link>
               <Link href="/#gallery">The Gallery</Link>
-              <Link href="/admin">Admin Studio</Link>
+              <Link href="/admin" rel="nofollow">Admin Studio</Link>
             </div>
           </div>
 

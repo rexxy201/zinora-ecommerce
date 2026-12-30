@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { getStoreContent } from "@/lib/content-store";
-import { getStoreSettings } from "@/lib/ops-store";
+import { getCachedStoreContent } from "@/lib/content-store";
+import { getCachedStoreSettings } from "@/lib/ops-store";
+import { buildOrganizationAndStoreJsonLd, safeJsonLd } from "@/lib/seo";
 import HeroSlider from "@/components/HeroSlider";
 import ProductCard from "@/components/ProductCard";
 import TestimonialSlider from "@/components/TestimonialSlider";
@@ -12,9 +14,18 @@ import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    url: "/",
+  },
+};
+
 export default async function HomePage() {
   const [{ heroSlides, collections, about, products, gallery }, settings] =
-    await Promise.all([getStoreContent(), getStoreSettings()]);
+    await Promise.all([getCachedStoreContent(), getCachedStoreSettings()]);
   const { business } = settings;
 
   const menCol = collections.find((c) => c.id === "men");
@@ -86,6 +97,13 @@ export default async function HomePage() {
 
   return (
     <div className={styles.page}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: safeJsonLd(buildOrganizationAndStoreJsonLd(business)),
+        }}
+      />
+
       {/* 1. Auto-playing 3-Slide Editorial Hero */}
       <HeroSlider slides={heroSlides} />
 
@@ -99,7 +117,7 @@ export default async function HomePage() {
                   <span className={styles.storyThumb}>
                     <Image
                       src={story.image}
-                      alt={story.label}
+                      alt={`Browse ${story.label} at Zinora Fits`}
                       fill
                       sizes="76px"
                       style={{ objectFit: "cover" }}
@@ -135,7 +153,7 @@ export default async function HomePage() {
                 <div className={`${styles.collectionMedia} image-frame`}>
                   <Image
                     src={col.image}
-                    alt={col.title}
+                    alt={`${col.title} — ${col.subtitle} by Zinora Fits Lagos`}
                     fill
                     sizes="(max-width: 768px) 78vw, 33vw"
                     style={{ objectFit: "cover", objectPosition: "center 20%" }}
@@ -262,7 +280,7 @@ export default async function HomePage() {
                 <div className="image-frame">
                   <Image
                     src={about.image}
-                    alt={about.title}
+                    alt={`${about.title} — Zinora Fits Lagos Tailoring Atelier`}
                     fill
                     sizes="(max-width: 768px) 100vw, 48vw"
                     style={{ objectFit: "cover" }}

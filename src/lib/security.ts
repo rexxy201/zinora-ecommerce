@@ -92,10 +92,35 @@ export function sanitizeHref(raw: string, fallback = "/shop"): string {
   return httpUrl || fallback;
 }
 
+export function sanitizeAssetUrl(raw: string): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    if (
+      trimmed.includes("..") ||
+      /[\s"'<>]/.test(trimmed)
+    ) {
+      return "";
+    }
+    return trimmed.slice(0, 500);
+  }
+  return sanitizeHttpUrl(trimmed);
+}
+
 export function detectImageMime(
   buf: Buffer
 ): { mime: string; ext: string } | null {
   if (buf.length < 12) return null;
+
+  // ICO: 00 00 01 00
+  if (
+    buf[0] === 0x00 &&
+    buf[1] === 0x00 &&
+    buf[2] === 0x01 &&
+    buf[3] === 0x00
+  ) {
+    return { mime: "image/x-icon", ext: ".ico" };
+  }
 
   // JPEG: FF D8 FF
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {

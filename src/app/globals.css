@@ -4,6 +4,9 @@
   --accent-light: #8b5cf6;
   --accent-soft: #f3effa;
   --accent-rgb: 109, 40, 217;
+  --on-accent: #ffffff;
+  --nav-bg: rgba(255, 255, 255, 0.96);
+  --nav-bg-scrolled: rgba(255, 255, 255, 0.98);
   --surface: #f4f3f6;
   --white: #ffffff;
   --ink: #111111;
@@ -16,6 +19,23 @@
   --transition: all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --ease-kaira: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --container-max: 1240px;
+}
+
+html[data-theme="dark"] {
+  --accent: #8b5cf6;
+  --accent-hover: #7c3aed;
+  --accent-light: #a78bfa;
+  --accent-soft: #241b3c;
+  --on-accent: #ffffff;
+  --nav-bg: rgba(18, 16, 23, 0.95);
+  --nav-bg-scrolled: rgba(18, 16, 23, 0.98);
+  --surface: #1b1824;
+  --white: #121017;
+  --ink: #f6f4fb;
+  --ink-soft: #e2dcf0;
+  --muted: #aba3bc;
+  --muted-light: #7c748d;
+  --border: #2d283b;
 }
 
 *,
@@ -148,7 +168,7 @@ textarea:focus-visible {
 
 .btn-primary {
   background: var(--accent);
-  color: var(--white);
+  color: var(--on-accent);
 }
 
 .btn-primary:hover {
@@ -162,11 +182,12 @@ textarea:focus-visible {
 
 .btn-dark:hover {
   background: var(--accent);
+  color: var(--on-accent);
 }
 
 .btn-outline-light {
   background: transparent;
-  color: var(--white);
+  color: #ffffff;
   border-color: rgba(255, 255, 255, 0.45);
 }
 
@@ -184,7 +205,7 @@ textarea:focus-visible {
 .btn-outline-dark:hover {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--white);
+  color: var(--on-accent);
 }
 
 /* Kaira Border-Animation-Left (Purple underline sweep) */
