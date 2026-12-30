@@ -234,7 +234,7 @@ export async function sbListStorageImages(): Promise<
       if (!Array.isArray(items) || items.length === 0) break;
 
       for (const it of items) {
-        if (it.name && /\.(jpg|jpeg|png|webp|avif)$/i.test(it.name)) {
+        if (it.name && /\.(jpg|jpeg|png|webp|avif|ico)$/i.test(it.name)) {
           results.push({
             url: `${cfg.url}/storage/v1/object/public/${cfg.bucket}/${encodeURIComponent(it.name)}`,
             name: it.name,

@@ -18,10 +18,11 @@
 }
 
 .logo {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   font-family: var(--font-display), Georgia, serif;
   font-size: 20px;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.06em;
   color: var(--ink);
   margin-bottom: 12px;
 }
@@ -57,7 +58,7 @@
 .socialLink:hover {
   border-color: var(--accent);
   background: var(--accent);
-  color: var(--white);
+  color: var(--on-accent);
 }
 
 .col {

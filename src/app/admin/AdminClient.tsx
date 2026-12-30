@@ -541,7 +541,7 @@ export default function AdminClient({
       const data = (await res.json()) as { settings: StoreSettings };
       setOps((prev) => ({ ...prev, settings: data.settings }));
       await refreshStoreSettings();
-      showToast("Exchange rates, shipping & promo codes saved live");
+      showToast("Store settings, branding & rules saved live");
     } catch {
       showToast("Network error saving store settings");
     }
@@ -568,14 +568,15 @@ export default function AdminClient({
           <div className={styles.sidebarBrand}>
             <div className={styles.brandIcon}>
               <Image
-                src="/icons/icon-192.png"
-                alt="Zinora Monogram"
+                src={ops.settings.business.faviconUrl || "/icons/icon-192.png"}
+                alt="ZinoraFits"
                 width={38}
                 height={38}
+                style={{ objectFit: "cover" }}
               />
             </div>
             <div>
-              <div className={styles.brandTitle}>ZINORA</div>
+              <div className={styles.brandTitle}>ZinoraFits</div>
               <div className={styles.brandSub}>Admin Studio</div>
             </div>
           </div>
@@ -732,10 +733,11 @@ export default function AdminClient({
           <div className={styles.topbarLeft}>
             <div className={styles.mobileBrandThumb}>
               <Image
-                src="/icons/icon-192.png"
-                alt="Zinora"
+                src={ops.settings.business.faviconUrl || "/icons/icon-192.png"}
+                alt="ZinoraFits"
                 width={34}
                 height={34}
+                style={{ objectFit: "cover" }}
               />
             </div>
             <div className={styles.topbarTitles}>
@@ -880,6 +882,8 @@ export default function AdminClient({
               integrations={integrations}
               onSaveSettings={handleSaveSettings}
               onClearDemoData={handleClearDemoData}
+              onUploadFile={uploadFile}
+              onPickMedia={openPicker}
             />
           )}
 

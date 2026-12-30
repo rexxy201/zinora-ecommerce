@@ -54,6 +54,14 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async rewrites() {
+    return [
+      {
+        source: "/favicon.ico",
+        destination: "/site-icon",
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -1,0 +1,76 @@
+.logoImg {
+  display: block;
+  width: auto;
+  object-fit: contain;
+}
+
+.nav {
+  height: 30px;
+  max-width: 156px;
+}
+
+.drawer {
+  height: 28px;
+  max-width: 156px;
+}
+
+.footer {
+  height: 34px;
+  max-width: 180px;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.wordmark_nav {
+  font-size: 20px;
+}
+
+.wordmark_drawer {
+  font-size: 18px;
+}
+
+.wordmark_footer {
+  font-size: 21px;
+}
+
+.dot {
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  display: inline-block;
+  flex-shrink: 0;
+  margin-left: 1px;
+  transform: translateY(-1px);
+}
+
+@media (min-width: 769px) {
+  .nav {
+    height: 34px;
+    max-width: 176px;
+  }
+
+  .wordmark_nav {
+    font-size: 23px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .nav {
+    height: 36px;
+    max-width: 190px;
+  }
+
+  .wordmark_nav {
+    font-size: 25px;
+  }
+}

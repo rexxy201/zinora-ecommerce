@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useStore } from "@/context/StoreContext";
 import { CURRENCY_LIST, CurrencyCode } from "@/lib/currency";
+import BrandLogo from "./BrandLogo";
 import styles from "./Navbar.module.css";
 
 const NAV_ITEMS = [
@@ -77,7 +78,8 @@ export default function Navbar() {
   const [searchValue, setSearchValue] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const { currency, setCurrency, cartCount, wishlist, openCart } = useStore();
+  const { currency, setCurrency, theme, toggleTheme, cartCount, wishlist, openCart } =
+    useStore();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -142,9 +144,8 @@ export default function Navbar() {
         className={`${styles.header} ${scrolled ? styles.headerScrolled : ""}`}
       >
         <div className={styles.inner}>
-          <Link href="/" className={styles.logo} aria-label="Zinora Fits Home">
-            <span>ZINORA</span>
-            <span className={styles.logoDot} aria-hidden="true" />
+          <Link href="/" className={styles.logo} aria-label="ZinoraFits Home">
+            <BrandLogo surface="auto" size="nav" />
           </Link>
 
           <nav aria-label="Primary Navigation">
@@ -188,6 +189,56 @@ export default function Navbar() {
               aria-label={`Open shopping bag (${cartCount} items)`}
             >
               Bag (<span className={styles.countAccent}>{cartCount}</span>)
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className={styles.iconBtn}
+              aria-label={
+                theme === "dark"
+                  ? "Switch to light mode"
+                  : "Switch to dark mode"
+              }
+              title={theme === "dark" ? "Light Mode" : "Dark Mode"}
+            >
+              {theme === "dark" ? (
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2" />
+                  <path d="M12 20v2" />
+                  <path d="m4.93 4.93 1.41 1.41" />
+                  <path d="m17.66 17.66 1.41 1.41" />
+                  <path d="M2 12h2" />
+                  <path d="M20 12h2" />
+                  <path d="m6.34 17.66-1.41 1.41" />
+                  <path d="m19.07 4.93-1.41 1.41" />
+                </svg>
+              ) : (
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+              )}
             </button>
 
             <button
@@ -326,7 +377,7 @@ export default function Navbar() {
             aria-label="Navigation Menu"
           >
             <div className={styles.drawerHeader}>
-              <span className={styles.drawerBrand}>ZINORA FITS</span>
+              <BrandLogo surface="auto" size="drawer" />
               <button
                 type="button"
                 className={styles.drawerClose}
@@ -398,6 +449,16 @@ export default function Navbar() {
                   </button>
                 ))}
               </div>
+              <span style={{ marginTop: "6px" }}>Appearance</span>
+              <button
+                type="button"
+                className={`${styles.currBtn} ${
+                  theme === "dark" ? styles.currBtnActive : ""
+                }`}
+                onClick={toggleTheme}
+              >
+                {theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              </button>
             </div>
           </aside>
         </>

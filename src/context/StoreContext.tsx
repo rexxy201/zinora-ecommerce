@@ -21,6 +21,8 @@ import {
 import { inferCurrencyFromBrowser } from "@/lib/geo-currency";
 import { Product } from "@/data/products";
 
+export type ThemeMode = "light" | "dark";
+
 export interface PublicStoreSettings {
   freeShippingThresholdNGN: number;
   flatShippingNGN: number;
@@ -46,6 +48,8 @@ interface StoreContextValue {
   currency: CurrencyCode;
   setCurrency: (code: CurrencyCode) => void;
   format: (amountNGN: number) => string;
+  theme: ThemeMode;
+  toggleTheme: () => void;
   storeSettings: PublicStoreSettings;
   refreshStoreSettings: () => Promise<void>;
   cart: CartItem[];
@@ -79,6 +83,7 @@ const CART_KEY = "zinora_cart_v1";
 const CURRENCY_MANUAL_KEY = "zinora_currency_manual_v1";
 const CURRENCY_AUTO_KEY = "zinora_currency_auto_v1";
 const WISHLIST_KEY = "zinora_wishlist_v1";
+const THEME_KEY = "zinora_theme_v1";
 const STORE_EVENT = "zinora-store-change";
 
 const EMPTY_CART: CartItem[] = [];
@@ -136,6 +141,16 @@ function getCurrencySnapshot(): CurrencyCode {
     // Ignore storage errors
   }
   return inferCurrencyFromBrowser();
+}
+
+function getThemeSnapshot(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return "light";
 }
 
 function getCartSnapshot(): CartItem[] {
@@ -245,6 +260,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     getWishlistSnapshot,
     () => EMPTY_WISHLIST
   );
+  const theme = useSyncExternalStore<ThemeMode>(
+    subscribeStore,
+    getThemeSnapshot,
+    () => "light"
+  );
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [quickAddProduct, setQuickAddProduct] = useState<Product | null>(null);
@@ -259,6 +279,46 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     paystackCurrencyMode: "ngn",
   });
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (theme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    const customFavicon = (storeSettings.business.faviconUrl || "").trim();
+    const existingCustom = document.querySelector<HTMLLinkElement>(
+      'link[data-zinora-favicon="true"]'
+    );
+    const defaultIcon = document.querySelector<HTMLLinkElement>(
+      'link[rel="icon"]:not([data-zinora-favicon])'
+    );
+
+    if (customFavicon) {
+      if (existingCustom) {
+        existingCustom.href = customFavicon;
+      } else {
+        const link = document.createElement("link");
+        link.rel = "icon";
+        link.setAttribute("data-zinora-favicon", "true");
+        link.href = customFavicon;
+        document.head.appendChild(link);
+      }
+      if (defaultIcon) {
+        defaultIcon.href = customFavicon;
+      }
+    } else {
+      if (existingCustom) {
+        existingCustom.remove();
+      }
+      if (defaultIcon) {
+        defaultIcon.href = "/site-icon";
+      }
+    }
+  }, [storeSettings.business.faviconUrl]);
 
   useEffect(() => {
     return () => {
@@ -366,6 +426,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     [showToast]
   );
+
+  const toggleTheme = useCallback(() => {
+    const next: ThemeMode = getThemeSnapshot() === "dark" ? "light" : "dark";
+    try {
+      window.localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // Ignore storage errors
+    }
+    emitStoreChange();
+    showToast(next === "dark" ? "Dark mode enabled" : "Light mode enabled");
+  }, [showToast]);
 
   const format = useCallback(
     (amountNGN: number) =>
@@ -477,6 +548,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         currency,
         setCurrency,
         format,
+        theme,
+        toggleTheme,
         storeSettings,
         refreshStoreSettings,
         cart,

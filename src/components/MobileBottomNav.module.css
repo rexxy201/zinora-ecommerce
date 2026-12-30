@@ -6,7 +6,7 @@
   z-index: 150;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  background: rgba(255, 255, 255, 0.97);
+  background: var(--nav-bg);
   backdrop-filter: blur(18px);
   border-top: 1px solid var(--border);
   padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -43,7 +43,7 @@
   padding: 0 4px;
   border-radius: 999px;
   background: var(--accent);
-  color: var(--white);
+  color: var(--on-accent);
   font-size: 10px;
   font-weight: 700;
   display: inline-flex;

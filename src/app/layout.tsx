@@ -105,10 +105,12 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
+      { url: "/site-icon" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
+    shortcut: "/site-icon",
     apple: [
+      { url: "/site-icon" },
       {
         url: "/icons/apple-touch-icon.png",
         sizes: "180x180",
@@ -120,7 +122,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${marcellus.variable} ${jost.variable}`}>
+    <html
+      lang="en"
+      className={`${marcellus.variable} ${jost.variable}`}
+      suppressHydrationWarning
+    >
       <body>
         <StoreProvider>
           <StorefrontShell>{children}</StorefrontShell>

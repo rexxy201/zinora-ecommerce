@@ -275,7 +275,7 @@ export interface MediaAsset {
   source: "uploaded" | "default";
 }
 
-const IMAGE_EXT = /\.(jpg|jpeg|png|webp|avif)$/i;
+const IMAGE_EXT = /\.(jpg|jpeg|png|webp|avif|ico)$/i;
 
 export async function getMediaAssets(): Promise<MediaAsset[]> {
   const assets: MediaAsset[] = [];

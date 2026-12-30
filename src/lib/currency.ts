@@ -59,6 +59,9 @@ export interface BusinessProfile {
   tiktokUrl: string;
   xUrl: string;
   facebookUrl: string;
+  lightLogoUrl: string;
+  darkLogoUrl: string;
+  faviconUrl: string;
 }
 
 export const DEFAULT_BUSINESS_PROFILE: BusinessProfile = {
@@ -71,6 +74,9 @@ export const DEFAULT_BUSINESS_PROFILE: BusinessProfile = {
   tiktokUrl: "https://tiktok.com/@zinorafits",
   xUrl: "https://x.com/zinorafits",
   facebookUrl: "https://facebook.com/zinorafits",
+  lightLogoUrl: "",
+  darkLogoUrl: "",
+  faviconUrl: "",
 };
 
 export const FREE_SHIPPING_THRESHOLD_NGN = 100000;

@@ -255,21 +255,51 @@ interface SettingsSectionProps {
   integrations: AdminIntegrationsStatus;
   onSaveSettings: (next: StoreSettings) => Promise<void>;
   onClearDemoData: () => Promise<void>;
+  onUploadFile: (file: File) => Promise<string | null>;
+  onPickMedia: (cb: (url: string) => void) => void;
 }
+
+type BrandAssetSlot = "lightLogoUrl" | "darkLogoUrl" | "faviconUrl";
 
 export function SettingsSection({
   settings,
   integrations,
   onSaveSettings,
   onClearDemoData,
+  onUploadFile,
+  onPickMedia,
 }: SettingsSectionProps) {
   const [draft, setDraft] = useState<StoreSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [uploadingSlot, setUploadingSlot] = useState<BrandAssetSlot | null>(
+    null
+  );
 
   const [newPromoCode, setNewPromoCode] = useState("");
   const [newPromoPercent, setNewPromoPercent] = useState("10");
   const [newPromoDesc, setNewPromoDesc] = useState("");
+
+  const handleBrandUpload = async (
+    slot: BrandAssetSlot,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingSlot(slot);
+    try {
+      const uploadedUrl = await onUploadFile(file);
+      if (uploadedUrl) {
+        setDraft((d) => ({
+          ...d,
+          business: { ...d.business, [slot]: uploadedUrl },
+        }));
+      }
+    } finally {
+      setUploadingSlot(null);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -440,6 +470,413 @@ export function SettingsSection({
             </strong>
           </div>
         </div>
+      </div>
+
+      {/* Brand Identity: Light Mode Logo, Dark Mode Logo & Favicon */}
+      <div className={styles.panelCard}>
+        <div className={styles.panelHeader}>
+          <h3>Brand Identity — Light Logo, Dark Logo &amp; Favicon</h3>
+          <span style={{ fontSize: "12px", color: "var(--muted)" }}>
+            PNG, WebP, JPG, AVIF (ICO supported for favicon) &bull; max 4 MB
+          </span>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+            gap: "16px",
+          }}
+        >
+          {/* Light Mode Logo */}
+          <div
+            style={{
+              padding: "14px",
+              border: "1px solid var(--border)",
+              background: "var(--surface)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+            }}
+          >
+            <div
+              style={{
+                fontSize: "11px",
+                fontWeight: 600,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                color: "var(--ink)",
+              }}
+            >
+              Light Mode Logo
+            </div>
+            <div
+              style={{
+                minHeight: "76px",
+                background: "#ffffff",
+                border: "1px solid var(--border)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "10px",
+              }}
+            >
+              {draft.business.lightLogoUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={draft.business.lightLogoUrl}
+                  alt="Light mode logo preview"
+                  style={{
+                    maxHeight: "44px",
+                    maxWidth: "180px",
+                    width: "auto",
+                    objectFit: "contain",
+                  }}
+                />
+              ) : (
+                <span
+                  style={{
+                    fontFamily: "var(--font-display), Georgia, serif",
+                    fontSize: "20px",
+                    letterSpacing: "0.06em",
+                    color: "#111111",
+                  }}
+                >
+                  ZinoraFits
+                </span>
+              )}
+            </div>
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+              <label
+                className="btn btn-primary"
+                style={{
+                  minHeight: "34px",
+                  padding: "6px 12px",
+                  fontSize: "10px",
+                  cursor: "pointer",
+                }}
+              >
+                {uploadingSlot === "lightLogoUrl" ? "Uploading..." : "Upload"}
+                <input
+                  type="file"
+                  accept="image/png,image/webp,image/jpeg,image/avif"
+                  style={{ display: "none" }}
+                  disabled={uploadingSlot !== null}
+                  onChange={(e) => void handleBrandUpload("lightLogoUrl", e)}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn btn-outline-dark"
+                style={{ minHeight: "34px", padding: "6px 12px", fontSize: "10px" }}
+                onClick={() =>
+                  onPickMedia((url) =>
+                    setDraft((d) => ({
+                      ...d,
+                      business: { ...d.business, lightLogoUrl: url },
+                    }))
+                  )
+                }
+              >
+                Library
+              </button>
+              {draft.business.lightLogoUrl && (
+                <button
+                  type="button"
+                  className={styles.dangerBtn}
+                  style={{ minHeight: "34px", padding: "6px 10px", fontSize: "10px" }}
+                  onClick={() =>
+                    setDraft((d) => ({
+                      ...d,
+                      business: { ...d.business, lightLogoUrl: "" },
+                    }))
+                  }
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+            <div className={styles.field}>
+              <label>Or image URL</label>
+              <input
+                type="text"
+                placeholder="https://... or /uploads/..."
+                value={draft.business.lightLogoUrl}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    business: { ...d.business, lightLogoUrl: e.target.value },
+                  }))
+                }
+              />
+            </div>
+          </div>
+
+          {/* Dark Mode Logo */}
+          <div
+            style={{
+              padding: "14px",
+              border: "1px solid var(--border)",
+              background: "var(--surface)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+            }}
+          >
+            <div
+              style={{
+                fontSize: "11px",
+                fontWeight: 600,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                color: "var(--ink)",
+              }}
+            >
+              Dark Mode Logo
+            </div>
+            <div
+              style={{
+                minHeight: "76px",
+                background: "#121017",
+                border: "1px solid #2d283b",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "10px",
+              }}
+            >
+              {draft.business.darkLogoUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={draft.business.darkLogoUrl}
+                  alt="Dark mode logo preview"
+                  style={{
+                    maxHeight: "44px",
+                    maxWidth: "180px",
+                    width: "auto",
+                    objectFit: "contain",
+                  }}
+                />
+              ) : (
+                <span
+                  style={{
+                    fontFamily: "var(--font-display), Georgia, serif",
+                    fontSize: "20px",
+                    letterSpacing: "0.06em",
+                    color: "#f6f4fb",
+                  }}
+                >
+                  ZinoraFits
+                </span>
+              )}
+            </div>
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+              <label
+                className="btn btn-primary"
+                style={{
+                  minHeight: "34px",
+                  padding: "6px 12px",
+                  fontSize: "10px",
+                  cursor: "pointer",
+                }}
+              >
+                {uploadingSlot === "darkLogoUrl" ? "Uploading..." : "Upload"}
+                <input
+                  type="file"
+                  accept="image/png,image/webp,image/jpeg,image/avif"
+                  style={{ display: "none" }}
+                  disabled={uploadingSlot !== null}
+                  onChange={(e) => void handleBrandUpload("darkLogoUrl", e)}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn btn-outline-dark"
+                style={{ minHeight: "34px", padding: "6px 12px", fontSize: "10px" }}
+                onClick={() =>
+                  onPickMedia((url) =>
+                    setDraft((d) => ({
+                      ...d,
+                      business: { ...d.business, darkLogoUrl: url },
+                    }))
+                  )
+                }
+              >
+                Library
+              </button>
+              {draft.business.darkLogoUrl && (
+                <button
+                  type="button"
+                  className={styles.dangerBtn}
+                  style={{ minHeight: "34px", padding: "6px 10px", fontSize: "10px" }}
+                  onClick={() =>
+                    setDraft((d) => ({
+                      ...d,
+                      business: { ...d.business, darkLogoUrl: "" },
+                    }))
+                  }
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+            <div className={styles.field}>
+              <label>Or image URL</label>
+              <input
+                type="text"
+                placeholder="https://... or /uploads/..."
+                value={draft.business.darkLogoUrl}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    business: { ...d.business, darkLogoUrl: e.target.value },
+                  }))
+                }
+              />
+            </div>
+          </div>
+
+          {/* Favicon */}
+          <div
+            style={{
+              padding: "14px",
+              border: "1px solid var(--border)",
+              background: "var(--surface)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+            }}
+          >
+            <div
+              style={{
+                fontSize: "11px",
+                fontWeight: 600,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                color: "var(--ink)",
+              }}
+            >
+              Favicon (Browser Tab Icon)
+            </div>
+            <div
+              style={{
+                minHeight: "76px",
+                background: "var(--white)",
+                border: "1px solid var(--border)",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                padding: "10px",
+              }}
+            >
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "4px 10px",
+                  background: "var(--surface)",
+                  border: "1px solid var(--border)",
+                  fontSize: "11px",
+                  color: "var(--ink)",
+                  maxWidth: "100%",
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={draft.business.faviconUrl || "/icons/icon-192.png"}
+                  alt="Favicon tab preview"
+                  width={18}
+                  height={18}
+                  style={{ width: "18px", height: "18px", objectFit: "contain", flexShrink: 0 }}
+                />
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  ZinoraFits — Luxury Fashion
+                </span>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={draft.business.faviconUrl || "/icons/icon-192.png"}
+                alt="Favicon preview"
+                width={32}
+                height={32}
+                style={{ width: "32px", height: "32px", objectFit: "contain" }}
+              />
+            </div>
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+              <label
+                className="btn btn-primary"
+                style={{
+                  minHeight: "34px",
+                  padding: "6px 12px",
+                  fontSize: "10px",
+                  cursor: "pointer",
+                }}
+              >
+                {uploadingSlot === "faviconUrl" ? "Uploading..." : "Upload"}
+                <input
+                  type="file"
+                  accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/webp,image/jpeg,.ico"
+                  style={{ display: "none" }}
+                  disabled={uploadingSlot !== null}
+                  onChange={(e) => void handleBrandUpload("faviconUrl", e)}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn btn-outline-dark"
+                style={{ minHeight: "34px", padding: "6px 12px", fontSize: "10px" }}
+                onClick={() =>
+                  onPickMedia((url) =>
+                    setDraft((d) => ({
+                      ...d,
+                      business: { ...d.business, faviconUrl: url },
+                    }))
+                  )
+                }
+              >
+                Library
+              </button>
+              {draft.business.faviconUrl && (
+                <button
+                  type="button"
+                  className={styles.dangerBtn}
+                  style={{ minHeight: "34px", padding: "6px 10px", fontSize: "10px" }}
+                  onClick={() =>
+                    setDraft((d) => ({
+                      ...d,
+                      business: { ...d.business, faviconUrl: "" },
+                    }))
+                  }
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+            <div className={styles.field}>
+              <label>Or icon URL</label>
+              <input
+                type="text"
+                placeholder="https://... or /uploads/..."
+                value={draft.business.faviconUrl}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    business: { ...d.business, faviconUrl: e.target.value },
+                  }))
+                }
+              />
+            </div>
+          </div>
+        </div>
+
+        <p style={{ fontSize: "12px", color: "var(--muted)", marginTop: "10px" }}>
+          Click <strong>Save Store Settings</strong> at the top to publish your
+          custom logos and favicon across the storefront, header, footer, admin
+          studio, and browser tab icon.
+        </p>
       </div>
 
       {/* Exchange Rates & Shipping */}

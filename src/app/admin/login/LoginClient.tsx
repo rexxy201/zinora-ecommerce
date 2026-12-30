@@ -8,9 +8,15 @@ import styles from "./login.module.css";
 
 interface LoginClientProps {
   showDefaultHint: boolean;
+  faviconUrl?: string;
+  lightLogoUrl?: string;
 }
 
-export default function LoginClient({ showDefaultHint }: LoginClientProps) {
+export default function LoginClient({
+  showDefaultHint,
+  faviconUrl,
+  lightLogoUrl,
+}: LoginClientProps) {
   const router = useRouter();
   const [passcode, setPasscode] = useState("");
   const [remember, setRemember] = useState(true);
@@ -44,21 +50,24 @@ export default function LoginClient({ showDefaultHint }: LoginClientProps) {
     }
   };
 
+  const iconSrc = faviconUrl || lightLogoUrl || "/icons/icon-192.png";
+
   return (
     <div className={styles.wrapper}>
       <div className={styles.card}>
         <div className={styles.header}>
           <div className={styles.iconWrap}>
             <Image
-              src="/icons/icon-192.png"
-              alt="Zinora Fits Monogram"
+              src={iconSrc}
+              alt="ZinoraFits"
               width={48}
               height={48}
+              style={{ objectFit: "contain" }}
             />
           </div>
           <div>
             <span className={styles.eyebrow}>Protected Studio</span>
-            <h1>Zinora Admin Login</h1>
+            <h1>ZinoraFits Admin Login</h1>
           </div>
         </div>
 

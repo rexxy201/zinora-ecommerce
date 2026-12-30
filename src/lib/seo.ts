@@ -113,7 +113,9 @@ export function buildOrganizationAndStoreJsonLd(business: BusinessProfile) {
         url: siteUrl,
         logo: {
           "@type": "ImageObject",
-          url: `${siteUrl}/icons/icon-512.png`,
+          url: toAbsoluteUrl(
+            business.lightLogoUrl || business.faviconUrl || "/icons/icon-512.png"
+          ),
         },
         email: business.brandEmail,
         telephone: business.phoneDisplay,
